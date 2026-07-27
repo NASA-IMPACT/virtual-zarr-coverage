@@ -16,6 +16,7 @@ are not migrated; operators regenerate via ``discover && sample``.
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime
 from pathlib import Path
@@ -137,7 +138,12 @@ def save_state(
     state: SurveyState,
     path: Path | str = Path("output/state.json"),
 ) -> None:
-    """Write a SurveyState to disk as JSON. Creates parent dirs."""
+    """Write a SurveyState to disk as JSON. Creates parent dirs.
+
+    Crash-safe: writes to a ``.tmp`` sibling and atomically renames it into
+    place (same pattern as ``download_url_to_cache``), so an interrupt or
+    full disk mid-write can never destroy the existing state file.
+    """
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     payload = {
@@ -146,7 +152,13 @@ def save_state(
         "granules": [asdict(g) for g in state.granules],
         "run_meta": dict(state.run_meta),
     }
-    p.write_text(json.dumps(payload, indent=2, default=_json_default))
+    tmp = p.with_suffix(p.suffix + ".tmp")
+    try:
+        tmp.write_text(json.dumps(payload, indent=2, default=_json_default))
+        os.replace(tmp, p)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def _json_default(o: Any) -> Any:
