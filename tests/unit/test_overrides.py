@@ -14,7 +14,6 @@ from vzc.pipeline._overrides import (
     OverrideRegistry,
     apply_to_dataset_call,
     apply_to_datatree_call,
-    apply_to_parser,
 )
 
 
@@ -234,30 +233,6 @@ def test_validate_skips_unknown_collections() -> None:
 # ---------------------------------------------------------------------------
 # Apply helpers
 # ---------------------------------------------------------------------------
-
-
-def test_apply_to_parser_passes_kwargs() -> None:
-    class Fake:
-        def __init__(
-            self,
-            group: str | None = None,
-            drop_variables: list[str] | None = None,
-        ) -> None:
-            self.group = group
-            self.drop_variables = drop_variables
-
-    inst = apply_to_parser(Fake, {"group": "science", "drop_variables": ["x"]})
-    assert inst.group == "science"
-    assert inst.drop_variables == ["x"]
-
-
-def test_apply_to_parser_with_no_kwargs_returns_default_instance() -> None:
-    class Fake:
-        def __init__(self, group: str | None = None) -> None:
-            self.group = group
-
-    inst = apply_to_parser(Fake, {})
-    assert inst.group is None
 
 
 def test_apply_to_dataset_call_invokes_method() -> None:

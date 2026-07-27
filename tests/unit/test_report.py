@@ -7,7 +7,9 @@ from pathlib import Path
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from vzc.core.taxonomy import SKIPPED_BY_OVERRIDE
 from vzc.pipeline._cubability import fingerprint_to_json
+from vzc.render._aggregate import _top_buckets
 from vzc.render import collection_verdicts
 from vzc.render._orchestrate import _run_render
 from vzc.state._io import SCHEMA_VERSION, load_state, save_state
@@ -724,6 +726,19 @@ def _locked_sample_payload() -> dict:
             }
         ],
     }
+
+
+def test_top_buckets_ignores_operator_skip_marker():
+    """A skip_dataset override is not a failure; it must not enter a bucket."""
+    rows = [
+        {
+            "collection_concept_id": "C1",
+            "parse_error_type": None,
+            "dataset_error_type": SKIPPED_BY_OVERRIDE,
+            "dataset_error_message": "phase skipped by collection override",
+        }
+    ]
+    assert _top_buckets(rows) == {}
 
 
 # Snapshot/provenance functionality (--locked-sample, --export, --snapshot-date,

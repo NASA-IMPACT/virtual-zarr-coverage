@@ -26,7 +26,7 @@ from vzc.features import Feature, required_features
 from vzc.pipeline._readcheck import ReadCheckSummary
 from vzc.state._results import iter_rows
 from vzc.state._io import SurveyState
-from vzc.core.taxonomy import Bucket, classify
+from vzc.core.taxonomy import SKIPPED_BY_OVERRIDE, Bucket, classify
 from vzc.core.types import Fingerprint, VerdictRow
 
 
@@ -126,7 +126,13 @@ def _top_buckets(rows: list[dict[str, Any]]) -> dict[str, str]:
             continue
         if cid not in parse_seen and r.get("parse_error_type"):
             parse_seen[cid] = (r["parse_error_type"], r.get("parse_error_message"))
-        if cid not in dataset_seen and r.get("dataset_error_type"):
+        # SKIPPED_BY_OVERRIDE marks an operator-skipped phase, not a failure —
+        # it must not put the collection into a failure bucket.
+        if (
+            cid not in dataset_seen
+            and r.get("dataset_error_type")
+            and r["dataset_error_type"] != SKIPPED_BY_OVERRIDE
+        ):
             dataset_seen[cid] = (
                 r["dataset_error_type"],
                 r.get("dataset_error_message"),

@@ -32,6 +32,13 @@ _LOGGER = logging.getLogger(__name__)
 
 _CMR_GRANULES_URL = "https://cmr.earthdata.nasa.gov/search/granules.umm_json"
 
+_SAVE_EVERY = 10
+"""Collections processed between incremental ``save_state`` calls in ``sample``.
+
+Sampling a large discovery can take hours of CMR round-trips; saving only at
+the end would lose everything on an interrupt. ``upsert_granules`` is
+idempotent, so a resumed run re-does at most this many collections."""
+
 _CMR_OFFSET_CAP = 1_000_000
 """CMR's hard limit: ``page_num * page_size <= 1_000_000``. With ``page_size=1`` this
 caps positional access at offset 999_999. Collections with more granules than this
@@ -186,7 +193,13 @@ def _extract_size(g: DataGranule, url: str | None = None) -> int | None:
             return named
     try:
         info = g["umm"]["DataGranule"]["ArchiveAndDistributionInformation"]
+        # CMR emits this as either a list of dicts or a single dict — the
+        # same shape variance `_granule_format` handles above.
+        if isinstance(info, dict):
+            info = [info]
         for i in info:
+            if not isinstance(i, dict):
+                continue
             s = i.get("SizeInBytes") or i.get("Size")
             if s:
                 return int(s)
@@ -353,36 +366,44 @@ def sample(*, n_bins: int = 5) -> int:
     sampled_ids = {g.collection_concept_id for g in state.granules}
 
     total = 0
-    new_granules: list[GranuleRow] = []
-    for coll in state.collections:
-        if coll.concept_id in sampled_ids:
-            continue
-        if coll.skip_reason not in (None, "format_unknown"):
-            continue
+    processed = 0
+    # Save incrementally: sampling is hours of CMR round-trips, and a single
+    # end-of-run save would lose all of it on an interrupt. The `finally`
+    # save also runs on KeyboardInterrupt, so at most the collection being
+    # sampled at that moment is lost.
+    try:
+        for coll in state.collections:
+            if coll.concept_id in sampled_ids:
+                continue
+            if coll.skip_reason not in (None, "format_unknown"):
+                continue
+            processed += 1
 
-        if coll.skip_reason == "format_unknown":
-            probe = earthaccess.search_data(concept_id=coll.concept_id, count=1)
-            fmt = _granule_format(probe[0]) if probe else None
-            resolved = _reclassify_collection(coll, fmt)
-            if resolved is not None:
-                continue  # Still unknown or non-array; skip.
+            if coll.skip_reason == "format_unknown":
+                probe = earthaccess.search_data(concept_id=coll.concept_id, count=1)
+                fmt = _granule_format(probe[0]) if probe else None
+                resolved = _reclassify_collection(coll, fmt)
+                if resolved is not None:
+                    continue  # Still unknown or non-array; skip.
 
-        rows = sample_one_collection(_sample_collection_view(coll), n_bins=n_bins)
-        _LOGGER.info(
-            "sampled %d granule(s) from %s (%s)",
-            len(rows),
-            coll.concept_id,
-            coll.daac or coll.provider or "?",
-        )
-        if coll.num_granules is None and rows:
-            # discover does not ask CMR for granule counts; the sampler just
-            # did. Keep it: the report weights collections by it.
-            coll.num_granules = rows[0].n_total_at_sample or None
-        new_granules.extend(rows)
-        total += len(rows)
+            rows = sample_one_collection(_sample_collection_view(coll), n_bins=n_bins)
+            _LOGGER.info(
+                "sampled %d granule(s) from %s (%s)",
+                len(rows),
+                coll.concept_id,
+                coll.daac or coll.provider or "?",
+            )
+            if coll.num_granules is None and rows:
+                # discover does not ask CMR for granule counts; the sampler just
+                # did. Keep it: the report weights collections by it.
+                coll.num_granules = rows[0].n_total_at_sample or None
+            upsert_granules(state, rows)
+            total += len(rows)
 
-    upsert_granules(state, new_granules)
-    save_state(state, DEFAULT_STATE_PATH)
+            if processed % _SAVE_EVERY == 0:
+                save_state(state, DEFAULT_STATE_PATH)
+    finally:
+        save_state(state, DEFAULT_STATE_PATH)
     return total
 
 

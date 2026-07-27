@@ -7,12 +7,15 @@ memory; the helpers here load all shards once and expose typed rows.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
 import pyarrow as pa
 import pyarrow.parquet as pq
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def shard_paths(results_dir: Path | str) -> list[Path]:
@@ -41,9 +44,17 @@ def load_table(
     for shard in shards:
         try:
             tables.append(pq.read_table(shard, columns=cols))
-        except Exception:
+        except Exception as exc:
             # Tolerate per-shard read errors so a corrupted file doesn't block
-            # the whole report. Caller can re-run attempt to regenerate.
+            # the whole report — but say so: a silently dropped shard
+            # undercounts attempted_pairs, which makes attempt redo (and
+            # double-log) work it already did.
+            _LOGGER.warning(
+                "skipping unreadable results shard %s: %s: %s",
+                shard,
+                type(exc).__name__,
+                exc,
+            )
             continue
     if not tables:
         return None

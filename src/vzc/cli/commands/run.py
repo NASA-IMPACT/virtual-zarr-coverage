@@ -64,6 +64,7 @@ def register(group: click.Group) -> None:
         ``docs/results/history/<slug>.summary.json``.
         """
         configure_logging(verbose)
+        from vzc.pipeline._attempt import ConsecutiveForbiddenError
         from vzc.snapshot import SnapshotError, run as _run
 
         try:
@@ -75,4 +76,6 @@ def register(group: click.Group) -> None:
             )
         except SnapshotError as e:
             raise click.ClickException(str(e)) from e
+        except ConsecutiveForbiddenError as e:
+            raise SystemExit(f"\nERROR: {e}") from e
         click.echo(f"wrote {out}")

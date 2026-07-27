@@ -12,12 +12,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from vzc._config import DEFAULT_INTROS_PATH  # noqa: F401  (re-exported)
 from vzc.state._digest import LoadedSummary, load_summary
 
 if TYPE_CHECKING:
     from vzc.render._intros import FeatureIntroduction
-
-DEFAULT_INTROS_PATH = Path("config/feature_introductions.toml")
 
 
 def _load_all(history_dir: Path) -> list[LoadedSummary]:

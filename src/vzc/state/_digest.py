@@ -155,15 +155,16 @@ def load_summary(path: Path | str) -> LoadedSummary:
     """Parse a summary JSON back into the typed structures used by render_report.
 
     Only the current ``SCHEMA_VERSION`` is accepted. Older versions raise; the
-    fix is to regenerate the summary from the source DuckDB and Parquet via
-    ``report --export <path>``.
+    fix is to regenerate the digest by re-running the snapshot for that date
+    (``vzc run --snapshot-date <date>``) under the matching environment.
     """
     data = json.loads(Path(path).read_text())
     version = data.get("schema_version")
     if version != SCHEMA_VERSION:
         raise ValueError(
             f"Unsupported schema_version: {version!r} (expected {SCHEMA_VERSION}). "
-            "Regenerate via `report --export <path>` from the survey DB."
+            "Regenerate the digest by re-running the snapshot for that date: "
+            "`vzc run --snapshot-date <date>`."
         )
 
     verdicts = cast(list[VerdictRow], data["verdicts"])

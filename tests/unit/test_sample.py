@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from vzc.cmr._sample import (
+    _extract_size,
     _granule_format,
     _reclassify_collection,
     sample,
@@ -16,7 +17,7 @@ from vzc.state._io import (
     load_state,
     save_state,
 )
-from tests.conftest import make_collection, make_state, make_fake_granule
+from tests.conftest import make_collection, make_granule, make_state, make_fake_granule
 
 
 def test_run_sample_persists_granules(tmp_state_path: Path, monkeypatch):
@@ -49,6 +50,59 @@ def test_run_sample_persists_granules(tmp_state_path: Path, monkeypatch):
         (g.collection_concept_id, g.stratification_bin) for g in state2.granules
     )
     assert pairs == [("C1", 0), ("C1", 1), ("C1", 2)]
+
+
+def test_run_sample_saves_incrementally(tmp_state_path: Path, monkeypatch):
+    """Hours of sampling must not hinge on a single end-of-run save."""
+    monkeypatch.chdir(tmp_state_path.parent.parent)
+    state = make_state(
+        collections=[make_collection(f"C{i}", num_granules=1) for i in range(12)]
+    )
+    save_state(state, tmp_state_path)
+
+    monkeypatch.setattr(
+        "vzc.cmr._sample._fetch_with_retry",
+        lambda concept_id, offset, *, sort_key, bin_index: make_fake_granule(
+            f"G-{concept_id}"
+        ),
+    )
+
+    save_calls: list[int] = []
+
+    def counting_save(st, path):
+        save_calls.append(len(st.granules))
+        save_state(st, path)
+
+    monkeypatch.setattr("vzc.cmr._sample.save_state", counting_save)
+
+    n = sample(n_bins=1)
+    assert n == 12
+    # One incremental save at the 10th collection plus the final save.
+    assert len(save_calls) >= 2
+    assert save_calls[0] < 12
+
+
+def test_run_sample_persists_completed_work_on_interrupt(
+    tmp_state_path: Path, monkeypatch
+):
+    monkeypatch.chdir(tmp_state_path.parent.parent)
+    state = make_state(
+        collections=[make_collection(f"C{i}", num_granules=1) for i in range(3)]
+    )
+    save_state(state, tmp_state_path)
+
+    def fake_sample_one(coll, *, n_bins, **kw):
+        if coll["concept_id"] == "C2":
+            raise KeyboardInterrupt
+        return [make_granule(coll["concept_id"], f"G-{coll['concept_id']}")]
+
+    monkeypatch.setattr("vzc.cmr._sample.sample_one_collection", fake_sample_one)
+
+    with pytest.raises(KeyboardInterrupt):
+        sample(n_bins=1)
+
+    state2 = load_state(tmp_state_path)
+    assert {g.collection_concept_id for g in state2.granules} == {"C0", "C1"}
 
 
 def test_sample_one_collection_records_both_urls(monkeypatch):
@@ -101,6 +155,34 @@ def test_granule_format(archive_info, expected):
             }[k]
 
     assert _granule_format(G()) == expected
+
+
+# ---------------------------------------------------------------------------
+# _extract_size
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "archive_info, expected",
+    [
+        ([{"SizeInBytes": 123}], 123),
+        ({"SizeInBytes": 456}, 456),  # CMR also emits a bare dict, like Format
+        ([{"Size": "12"}], 12),
+        ([{"SizeInBytes": None}, {"SizeInBytes": 7}], 7),
+        ("bogus", None),
+    ],
+    ids=["list", "dict", "size-fallback", "skips-empty", "malformed"],
+)
+def test_extract_size(archive_info, expected):
+    class G:
+        def __getitem__(self, k):
+            return {
+                "umm": {
+                    "DataGranule": {"ArchiveAndDistributionInformation": archive_info}
+                }
+            }[k]
+
+    assert _extract_size(G()) == expected
 
 
 # ---------------------------------------------------------------------------

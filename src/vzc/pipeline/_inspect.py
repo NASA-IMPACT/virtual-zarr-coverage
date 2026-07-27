@@ -168,10 +168,16 @@ def _inspect_zarr(*, url: str, store: Any) -> dict[str, Any]:
     parsed = urlparse(url)
     if parsed.scheme == "file":
         zstore: Any = zarr.storage.LocalStore(parsed.path)
+        node_path = ""
     else:
+        # `store` is rooted at scheme://netloc (ObjectStoreRegistry
+        # convention), so the URL's path is the Zarr node within it — without
+        # it, zarr.open lands on the bucket root and can never find the
+        # granule's metadata.
         zstore = zarr.storage.ObjectStore(store)
+        node_path = parsed.path.strip("/")
 
-    root = zarr.open(store=zstore, mode="r")
+    root = zarr.open(store=zstore, mode="r", path=node_path)
     arrays: list[dict[str, Any]] = []
 
     def walk(node: Any, prefix: str = "") -> None:

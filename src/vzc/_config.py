@@ -40,10 +40,6 @@ def cache_dir() -> Path:
     return Path.home() / ".cache" / "virtual-zarr-coverage"
 
 
-# Back-compat alias for code that imports the static path. Prefer ``cache_dir()``
-# in new code so tests can monkey-patch the env var.
-DEFAULT_CACHE_DIR = cache_dir()
-
 # Cache cap exists in two forms because click options take a string and
 # everything else takes an int. ``DEFAULT_CACHE_MAX_BYTES`` MUST equal
 # ``_parse_size(DEFAULT_CACHE_MAX_SIZE)``; the equivalence is asserted

@@ -12,6 +12,7 @@ import pytest
 
 from vzc.pipeline._attempt import (
     AttemptResult,
+    ConsecutiveForbiddenError,
     attempt_one,
     dispatch_parser,
     ResultWriter,
@@ -556,7 +557,7 @@ def test_run_attempt_aborts_on_consecutive_forbidden(
         lambda self, *, provider, url: object(),
     )
 
-    with pytest.raises(SystemExit) as exc_info:
+    with pytest.raises(ConsecutiveForbiddenError) as exc_info:
         _run_attempt(
             load_state(tmp_state_path),
             access="direct",
@@ -870,9 +871,93 @@ def test_attempt_one_skip_dataset_skips_phase(monkeypatch) -> None:
     )
     assert result.parse_success
     assert result.dataset_success is None
+    # The skip is explicitly marked so downstream can tell "operator skipped"
+    # from "not attempted because parse failed" (both have success=None).
+    assert result.dataset_error_type == "SkippedByOverride"
+    assert result.dataset_error_message == "phase skipped by collection override"
     assert result.datatree_success is True
     assert result.success is True
     assert result.override_applied is True
+
+
+def test_attempt_one_fingerprint_hang_times_out_within_budget(monkeypatch):
+    """Fingerprint extraction does live store I/O; it must respect the budget.
+
+    All three survey phases succeed, so the row is a success — but the hung
+    fingerprint is recorded via timed_out/timed_out_phase and the row carries
+    no fingerprint.
+    """
+    import threading
+
+    release = threading.Event()
+
+    class FakeMS:
+        def to_virtual_dataset(self, **kw):
+            return object()
+
+        def to_virtual_datatree(self, **kw):
+            return object()
+
+    class FakeParser:
+        def __call__(self, *, url, registry):
+            return FakeMS()
+
+    def hanging_fingerprint(ds):
+        release.wait(timeout=10)
+        raise RuntimeError("released after timeout")
+
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.dispatch_parser", lambda fam, **_: FakeParser()
+    )
+    monkeypatch.setattr("vzc.pipeline._attempt._build_registry", lambda s, u: object())
+    monkeypatch.setattr(
+        "vzc.pipeline._cubability.extract_fingerprint", hanging_fingerprint
+    )
+
+    result = attempt_one(
+        url="s3://bucket/file.nc",
+        family=FormatFamily.NETCDF4,
+        store=object(),
+        timeout_s=1,
+    )
+    release.set()
+
+    assert result.parse_success is True
+    assert result.dataset_success is True
+    assert result.datatree_success is True
+    assert result.success is True
+    assert result.timed_out is True
+    assert result.timed_out_phase == "fingerprint"
+    assert result.fingerprint is None
+
+
+def test_attempt_one_timeout_logs_leaked_worker(monkeypatch, caplog):
+    import logging
+    import threading
+
+    release = threading.Event()
+
+    class SlowParser:
+        def __call__(self, *, url, registry):
+            release.wait(timeout=10)
+            return MagicMock()
+
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.dispatch_parser", lambda fam, **_: SlowParser()
+    )
+    monkeypatch.setattr("vzc.pipeline._attempt._build_registry", lambda s, u: object())
+
+    with caplog.at_level(logging.WARNING, logger="vzc.pipeline._attempt"):
+        result = attempt_one(
+            url="s3://bucket/slow.nc",
+            family=FormatFamily.NETCDF4,
+            store=object(),
+            timeout_s=1,
+        )
+    release.set()
+
+    assert result.timed_out is True
+    assert any("leaked worker thread" in r.message for r in caplog.records)
 
 
 def test_attempt_one_timeout_result_immune_to_late_worker_writes(monkeypatch):

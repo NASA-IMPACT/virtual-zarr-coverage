@@ -414,7 +414,11 @@ def extract_fingerprint(ds: xr.Dataset) -> Fingerprint:
 
     def _fill_value(var: Any) -> str | None:
         enc = getattr(var, "encoding", {}) or {}
-        fv = enc.get("_FillValue") or enc.get("fill_value")
+        # `or` would drop legitimate falsy fill values (0, 0.0); only an
+        # absent/None _FillValue falls through to the Zarr-style key.
+        fv = enc.get("_FillValue")
+        if fv is None:
+            fv = enc.get("fill_value")
         return repr(fv) if fv is not None else None
 
     def _storage_fill_value(var: Any) -> str | None:

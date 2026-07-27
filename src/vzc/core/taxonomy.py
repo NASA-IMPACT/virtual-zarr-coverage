@@ -30,7 +30,6 @@ class Bucket(StrEnum):
     UNSUPPORTED_CODEC = "UNSUPPORTED_CODEC"
     UNSUPPORTED_FILTER = "UNSUPPORTED_FILTER"
     SHARDING_UNSUPPORTED = "SHARDING_UNSUPPORTED"
-    NON_STANDARD_HDF5 = "NON_STANDARD_HDF5"
     COMPOUND_DTYPE = "COMPOUND_DTYPE"
     STRING_DTYPE = "STRING_DTYPE"
     NETWORK_ERROR = "NETWORK_ERROR"
@@ -50,6 +49,16 @@ class Bucket(StrEnum):
     OTHER = "OTHER"
 
 
+SKIPPED_BY_OVERRIDE = "SkippedByOverride"
+"""Synthetic ``*_error_type`` recorded when a collection override skips a phase.
+
+Distinguishes "phase not attempted because the operator said so"
+(``success=None`` plus this marker) from "phase not attempted because parsing
+failed" (``success=None``, ``error_type=None``). Not a failure: aggregation
+excludes it from failure buckets.
+"""
+
+
 # Ordered rules: first match wins. Each is (error_type_regex, message_regex, bucket).
 # Pass None for a field to skip matching it.
 _RULES: list[tuple[re.Pattern | None, re.Pattern | None, Bucket]] = [
@@ -67,9 +76,29 @@ _RULES: list[tuple[re.Pattern | None, re.Pattern | None, Bucket]] = [
         Bucket.ARCHIVED,
     ),
     (re.compile(r"TimeoutError"), None, Bucket.TIMEOUT),
+    # Type-based network rule: transport-level exception types are decisive
+    # regardless of message text (a `ConnectionError` saying only
+    # "Connection aborted." must not fall through to OTHER). The
+    # message-based network rule at the end catches wrapped errors whose
+    # type is generic but whose text names the transport failure.
+    (
+        re.compile(
+            r"Connection(Error|Reset|Aborted|Refused)|BrokenPipe"
+            r"|RemoteDisconnected|IncompleteRead|ProtocolError"
+        ),
+        None,
+        Bucket.NETWORK_ERROR,
+    ),
+    # "403" is only decisive next to HTTP-ish context — a bare `403` matched
+    # anywhere would also hit URLs and filenames ("…/403.nc") and feed false
+    # positives into the consecutive-forbidden abort in the attempt loop.
     (
         None,
-        re.compile(r"403|Forbidden|Unauthorized|AccessDenied", re.I),
+        re.compile(
+            r"\(403\)|(?:status|code|error|http)\D{0,3}403|403 client error"
+            r"|Forbidden|Unauthorized|AccessDenied",
+            re.I,
+        ),
         Bucket.FORBIDDEN,
     ),
     (

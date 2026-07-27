@@ -302,8 +302,14 @@ def download_url_to_cache(
                     on_chunk(len(b))
         os.replace(tmp, local)
     except OSError:
-        tmp.unlink(missing_ok=True)
         return None
+    finally:
+        # After a successful os.replace the tmp path no longer exists, so this
+        # is a no-op; on ANY failure — including obstore's non-OSError stream
+        # errors, which propagate to the caller — the partial file is removed.
+        # Orphaned .tmp files would be invisible to cache_size() and never
+        # reclaimed by the cap.
+        tmp.unlink(missing_ok=True)
     if tracker is not None:
         tracker.add(total)
     return total

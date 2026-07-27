@@ -95,6 +95,32 @@ def test_fetch_usage_metrics_handles_missing_version_and_network_failure(monkeyp
     assert fetch_usage_metrics() == {}
 
 
+def test_fetch_usage_metrics_does_not_cache_failure(monkeypatch):
+    """A transient outage must not pin `{}` for the rest of the process."""
+    _setup(monkeypatch, metrics=[], by_provider={})
+    fetch_usage_metrics.cache_clear()
+    monkeypatch.setattr(
+        "vzc.cmr._popularity.requests.get",
+        MagicMock(side_effect=requests.ConnectionError("offline")),
+    )
+    assert fetch_usage_metrics() == {}
+
+    # Endpoint recovers: the next call retries instead of returning the {}.
+    r = MagicMock()
+    r.raise_for_status = MagicMock()
+    r.json.return_value = [{"short-name": "X", "version": "1", "access-count": 5}]
+    monkeypatch.setattr("vzc.cmr._popularity.requests.get", MagicMock(return_value=r))
+    assert fetch_usage_metrics() == {("X", "1"): 5}
+
+    # ... and the successful result IS cached: no further HTTP calls.
+    monkeypatch.setattr(
+        "vzc.cmr._popularity.requests.get",
+        MagicMock(side_effect=AssertionError("must not refetch a cached success")),
+    )
+    assert fetch_usage_metrics() == {("X", "1"): 5}
+    fetch_usage_metrics.cache_clear()
+
+
 def test_all_top_collection_ids_sorts_globally_and_skips_5xx(monkeypatch):
     _setup(
         monkeypatch,

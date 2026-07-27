@@ -187,7 +187,6 @@ _READER_GAPS: dict[Bucket, str] = {
     Bucket.UNSUPPORTED_CODEC: "a codec it does not implement",
     Bucket.UNSUPPORTED_FILTER: "an HDF5 filter it does not implement",
     Bucket.SHARDING_UNSUPPORTED: "sharded Zarr sources",
-    Bucket.NON_STANDARD_HDF5: "an HDF5 feature outside the common format",
     Bucket.COMPOUND_DTYPE: "compound (struct) data types",
     Bucket.STRING_DTYPE: "variable-length string data",
     Bucket.AMBIGUOUS_ARRAY_TRUTH: "a bug (an array used as true or false)",

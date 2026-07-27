@@ -20,6 +20,7 @@ def _fp(
     lat_hash="lat",
     dtype="float32",
     codecs=("Blosc",),
+    fill_value=None,
 ):
     return {
         "dims": {"time": time_size, "lat": 5, "lon": 10},
@@ -28,7 +29,7 @@ def _fp(
                 "dtype": dtype,
                 "dims": ["time", "lat", "lon"],
                 "chunks": [1, 5, 10],
-                "fill_value": None,
+                "fill_value": fill_value,
                 "codecs": list(codecs),
             }
         },

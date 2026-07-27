@@ -24,8 +24,14 @@ from virtualizarr.parsers.hdf4 import HDF4Parser
 from virtualizarr.parsers.netcdf3 import NetCDF3Parser
 from virtualizarr.parsers.zarr import ZarrParser
 
-from vzc._config import AccessMode, DEFAULT_OVERRIDES_PATH
+from vzc._config import (
+    AccessMode,
+    DEFAULT_OVERRIDES_PATH,
+    DEFAULT_SHARD_SIZE,
+    DEFAULT_TIMEOUT_S,
+)
 from vzc.core.formats import FormatFamily
+from vzc.core.taxonomy import SKIPPED_BY_OVERRIDE
 from vzc.core.types import PendingGranule
 from vzc.pipeline._overrides import (
     CollectionOverride,
@@ -44,6 +50,14 @@ from vzc.state._io import SurveyState
 _LOG = logging.getLogger(__name__)
 
 
+class ConsecutiveForbiddenError(RuntimeError):
+    """Too many consecutive 403s in direct mode — almost always out-of-region compute.
+
+    Raised (not ``SystemExit``, so library callers stay in control) by the
+    attempt loop; the CLI converts it to a nonzero exit with the message.
+    """
+
+
 @dataclass
 class AttemptResult:
     """One row of the append-only per-attempt Parquet log.
@@ -54,8 +68,10 @@ class AttemptResult:
     and, on success, the fingerprint used by the Cubability phase.
 
     `dataset_success` and `datatree_success` are `None` when the respective
-    phase was not attempted because parsing failed.  `success` is `True` when
-    parse succeeded AND at least one of dataset or datatree succeeded.
+    phase was not attempted — either because parsing failed (error fields all
+    `None`) or because a collection override skipped it (`*_error_type` set
+    to `SKIPPED_BY_OVERRIDE`).  `success` is `True` when parse succeeded AND
+    at least one of dataset or datatree succeeded.
     """
 
     collection_concept_id: str | None = None
@@ -90,7 +106,9 @@ class AttemptResult:
     success: bool = False  # parse_success AND (dataset_success OR datatree_success)
     override_applied: bool = False
     timed_out: bool = False
-    timed_out_phase: str | None = None  # "parse", "dataset", or "datatree"
+    timed_out_phase: str | None = (
+        None  # "parse", "dataset", "datatree", or "fingerprint"
+    )
     duration_s: float = 0.0
     fingerprint: str | None = None
 
@@ -225,7 +243,7 @@ class SingleGranuleAttempt:
 
     granule: "GranuleInfo"
     override: "CollectionOverride | None" = None
-    timeout_s: float = 60
+    timeout_s: float = DEFAULT_TIMEOUT_S
     store: Any = None
     cache: "StoreCache | None" = None
     # Also read the granule back through the virtual store and compare it
@@ -344,12 +362,30 @@ class SingleGranuleAttempt:
         )
 
 
+# Daemon workers orphaned by timeouts, kept for leak accounting. Each is
+# typically parked on network I/O with no way to cancel it from Python; a
+# systematically slow DAAC can pile these up within one run, so every new
+# leak logs how many stragglers are still alive.
+_leaked_workers: list[threading.Thread] = []
+
+
+def _note_leaked_worker(thread: threading.Thread, url: str) -> None:
+    _leaked_workers[:] = [t for t in _leaked_workers if t.is_alive()]
+    _leaked_workers.append(thread)
+    _LOG.warning(
+        "timeout leaked a worker thread (stuck on %s); "
+        "%d leaked worker thread(s) still alive in this process",
+        url,
+        len(_leaked_workers),
+    )
+
+
 def attempt_one(
     *,
     url: str,
     family: FormatFamily,
     store: Any,
-    timeout_s: int = 60,
+    timeout_s: int = DEFAULT_TIMEOUT_S,
     collection_concept_id: str | None = None,
     granule_concept_id: str | None = None,
     daac: str | None = None,
@@ -429,11 +465,12 @@ def attempt_one(
     dataset_ref: list = []
     datatree_ref: list = []
 
-    # Three events, one per phase; set by the worker as each phase completes
+    # One event per phase; set by the worker as each phase completes
     # (whether by success, exception, or early-exit).
     parse_done = threading.Event()
     dataset_done = threading.Event()
     datatree_done = threading.Event()
+    fingerprint_done = threading.Event()
 
     def _runner() -> None:
         # The three phase blocks below catch `BaseException` (not `Exception`)
@@ -464,11 +501,14 @@ def attempt_one(
         if not wres.parse_success:
             dataset_done.set()
             datatree_done.set()
+            fingerprint_done.set()
             return
 
         # Phase 4a: Datasetability
         if ov.skip_dataset:
-            wres.dataset_success = None  # signals "skipped via override"
+            wres.dataset_success = None  # not attempted
+            wres.dataset_error_type = SKIPPED_BY_OVERRIDE
+            wres.dataset_error_message = "phase skipped by collection override"
             dataset_done.set()
         else:
             try:
@@ -490,7 +530,9 @@ def attempt_one(
 
         # Phase 4b: Datatreeability
         if ov.skip_datatree:
-            wres.datatree_success = None
+            wres.datatree_success = None  # not attempted
+            wres.datatree_error_type = SKIPPED_BY_OVERRIDE
+            wres.datatree_error_message = "phase skipped by collection override"
             datatree_done.set()
         else:
             try:
@@ -510,6 +552,33 @@ def attempt_one(
             finally:
                 datatree_done.set()
 
+        # Fingerprint (feeds the Cubability phase): best-effort, but inside
+        # the budget — extract_fingerprint loads coordinate values through
+        # the store, which is live S3 I/O in direct mode and must not run
+        # unbounded on the main thread after the timeout loop.
+        try:
+            if wres.dataset_success is True and dataset_ref:
+                from vzc.pipeline._cubability import (
+                    extract_fingerprint,
+                    fingerprint_to_json,
+                )
+
+                wres.fingerprint = fingerprint_to_json(
+                    extract_fingerprint(dataset_ref[0])
+                )
+        except BaseException as exc:
+            # Don't fail the attempt, but make the failure visible so a
+            # regression in extract_fingerprint can't silently disable the
+            # cubability phase.
+            _LOG.warning(
+                "fingerprint extraction failed for %s: %s: %s",
+                granule_concept_id,
+                type(exc).__name__,
+                exc,
+            )
+        finally:
+            fingerprint_done.set()
+
     # Daemon thread: if the worker hangs on a blocking I/O call we still want
     # the interpreter to exit cleanly once the outer process is done.
     thread = threading.Thread(target=_runner, daemon=True)
@@ -517,14 +586,15 @@ def attempt_one(
 
     t0 = time.monotonic()
     deadline = t0 + timeout_s
-    # timeout_s is the total budget across all phases, not a per-phase cap.
-    # Each event.wait gets the remaining budget so a single granule can't
-    # consume up to 3*timeout_s of wall time.
+    # timeout_s is the total budget across all phases (fingerprint included),
+    # not a per-phase cap. Each event.wait gets the remaining budget so a
+    # single granule can't consume a multiple of timeout_s of wall time.
     phase_completed: dict[str, bool] = {}
     for phase_name, event in [
         ("parse", parse_done),
         ("dataset", dataset_done),
         ("datatree", datatree_done),
+        ("fingerprint", fingerprint_done),
     ]:
         remaining = deadline - time.monotonic()
         phase_completed[phase_name] = remaining > 0 and event.wait(timeout=remaining)
@@ -543,10 +613,12 @@ def attempt_one(
                 result.dataset_success = False
                 result.dataset_error_type = "TimeoutError"
                 result.dataset_error_message = msg
-            else:
+            elif phase_name == "datatree":
                 result.datatree_success = False
                 result.datatree_error_type = "TimeoutError"
                 result.datatree_error_message = msg
+            # "fingerprint": all survey phases completed; timed_out_phase
+            # records what hung and the row simply carries no fingerprint.
             break
 
     # Merge completed phases from the worker-private result. The timed-out
@@ -565,6 +637,8 @@ def attempt_one(
         ):
             field = f"{prefix}_{suffix}"
             setattr(result, field, getattr(wres, field))
+    if phase_completed.get("fingerprint"):
+        result.fingerprint = wres.fingerprint
 
     result.duration_s = time.monotonic() - t0
 
@@ -574,30 +648,8 @@ def attempt_one(
     ):
         result.success = True
 
-    # Fingerprint: use xr.Dataset when available; skip when only datatree
-    # succeeded. Gate on the merged dataset_success (not `dataset_ref` alone):
-    # after a timeout the worker may still be appending to `dataset_ref`, and a
-    # timed-out row must never carry a fingerprint.
-    if result.dataset_success is True and dataset_ref:
-        try:
-            from vzc.pipeline._cubability import (
-                extract_fingerprint,
-                fingerprint_to_json,
-            )
-
-            result.fingerprint = fingerprint_to_json(
-                extract_fingerprint(dataset_ref[0])
-            )
-        except Exception as exc:
-            # Best-effort: don't fail the attempt, but make the failure visible
-            # so a regression in extract_fingerprint can't silently disable
-            # the cubability phase.
-            _LOG.warning(
-                "fingerprint extraction failed for %s: %s: %s",
-                result.granule_concept_id,
-                type(exc).__name__,
-                exc,
-            )
+    if result.timed_out and thread.is_alive():
+        _note_leaked_worker(thread, url)
 
     if (
         read_check_path is not None
@@ -669,7 +721,7 @@ _SCHEMA = pa.schema(_SCHEMA_FIELDS)
 class ResultWriter:
     """Append-only, DAAC-partitioned Parquet writer. Rotates shards every `shard_size` rows."""
 
-    def __init__(self, base_dir: Path, shard_size: int = 500):
+    def __init__(self, base_dir: Path, shard_size: int = DEFAULT_SHARD_SIZE):
         self.base_dir = Path(base_dir)
         self.shard_size = shard_size
         self._buffers: dict[str, list[AttemptResult]] = {}
@@ -823,7 +875,7 @@ def _pending_attempts(
 def attempt(
     *,
     access: AccessMode = "direct",
-    timeout_s: int = 60,
+    timeout_s: int = DEFAULT_TIMEOUT_S,
     read_check: bool = False,
 ) -> int:
     """Attempt every pending granule. Returns count attempted in this call.
@@ -863,7 +915,7 @@ def _run_attempt(
     timeout_s: int,
     results_dir: Path,
     cache_dir: Path | None,
-    shard_size: int = 500,
+    shard_size: int = DEFAULT_SHARD_SIZE,
     overrides_path: Path | str = DEFAULT_OVERRIDES_PATH,
     skip_override_validation: bool = False,
     read_check: bool = False,
@@ -1001,7 +1053,18 @@ def _run_attempt(
                 _LOG.info("  %s: pass", row["granule_concept_id"])
             else:
                 collection_fail += 1
-                err = result.dataset_error_type or result.parse_error_type or "unknown"
+                err = next(
+                    (
+                        e
+                        for e in (
+                            result.parse_error_type,
+                            result.dataset_error_type,
+                            result.datatree_error_type,
+                        )
+                        if e and e != SKIPPED_BY_OVERRIDE
+                    ),
+                    "unknown",
+                )
                 _LOG.info("  %s: fail (%s)", row["granule_concept_id"], err)
 
             if access == "direct" and not result.success:
@@ -1022,8 +1085,8 @@ def _run_attempt(
                 consecutive_forbidden = 0
 
             if consecutive_forbidden >= FORBIDDEN_ABORT_THRESHOLD:
-                raise SystemExit(
-                    f"\nERROR: {consecutive_forbidden} consecutive direct-S3 requests returned 403/Forbidden.\n"
+                raise ConsecutiveForbiddenError(
+                    f"{consecutive_forbidden} consecutive direct-S3 requests returned 403/Forbidden.\n"
                     "This usually means you are running outside AWS us-west-2. NASA S3\n"
                     "buckets only permit direct access from in-region compute.\n\n"
                     "Try re-running with: --access external\n"

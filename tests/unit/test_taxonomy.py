@@ -14,6 +14,10 @@ from vzc.core.taxonomy import Bucket, classify
         ("TimeoutError", "timed out after 60s", Bucket.TIMEOUT),
         ("PermissionError", "403 Forbidden", Bucket.FORBIDDEN),
         ("ClientError", "Unauthorized", Bucket.FORBIDDEN),
+        ("RuntimeError", "An error occurred (403)", Bucket.FORBIDDEN),
+        ("RuntimeError", "Client error with status 403", Bucket.FORBIDDEN),
+        # A bare "403" inside a URL or filename is NOT a forbidden signal.
+        ("FileNotFoundError", "no such object: s3://b/path/403.nc", Bucket.OTHER),
         (
             "OSError",
             "Unable to open file (not a valid HDF5 file)",
@@ -42,6 +46,17 @@ from vzc.core.taxonomy import Bucket, classify
             "NotPrefetched",
             "granule not in cache: https://x.example/foo.nc — run `vzc prefetch` first.",
             Bucket.NOT_PREFETCHED,
+        ),
+        # Type-based network rule: transport exception types are decisive even
+        # when the message matches nothing.
+        ("ConnectionError", "Connection aborted.", Bucket.NETWORK_ERROR),
+        ("ConnectionResetError", "peer reset connection", Bucket.NETWORK_ERROR),
+        ("BrokenPipeError", "[Errno 32] Broken pipe", Bucket.NETWORK_ERROR),
+        # Message-based network rule still catches wrapped transport errors.
+        (
+            "RuntimeError",
+            "RemoteDisconnected('Remote end closed connection without response')",
+            Bucket.NETWORK_ERROR,
         ),
         ("Exception", "who knows", Bucket.OTHER),
         (None, None, Bucket.SUCCESS),

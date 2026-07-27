@@ -138,6 +138,24 @@ def test_run_snapshot_release_uses_pyproject_date(
     assert not (history_dir / "2026-02-15.uv.lock").exists()
 
 
+def test_run_snapshot_missing_locked_sample_raises(
+    tmp_path: Path, stub_attempt_one
+) -> None:
+    """A mistyped locked-sample path must fail loudly, not write an empty digest."""
+    pyproject = tmp_path / "pyproject.toml"
+    pyproject.write_text('[tool.uv]\nexclude-newer = "2026-02-15"\n')
+
+    with pytest.raises(SnapshotError, match="locked sample not found"):
+        _run(
+            locked_sample_path=tmp_path / "no-such-locked.json",
+            access="external",
+            results_dir=tmp_path / "results",
+            history_dir=tmp_path / "history",
+            pyproject_path=pyproject,
+            cache_dir=tmp_path / "cache",
+        )
+
+
 def test_run_snapshot_explicit_date_overrides_pyproject(
     tmp_path: Path, stub_attempt_one
 ) -> None:
@@ -265,9 +283,8 @@ def test_snapshot_cli_external_uses_cache_dir(
     runner = CliRunner()
     result = runner.invoke(cli, ["run", "--access", "external"])
     assert result.exit_code == 0, result.output
-    # snapshot CLI uses DEFAULT_CACHE_DIR (which honors the env var indirectly
-    # — but the CLI today reads the constant; checking the kwarg flowed through
-    # is sufficient).
+    # snapshot resolves the cache via cache_dir() (honors VZC_CACHE_DIR at
+    # call time); checking the kwarg flowed through is sufficient.
     assert captured["cache_dir"] is not None
 
 

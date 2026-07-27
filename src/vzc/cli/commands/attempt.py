@@ -6,13 +6,14 @@ from typing import cast
 
 import click
 
+from vzc._config import DEFAULT_TIMEOUT_S
 from vzc.cli import AccessMode, DEFAULT_RESULTS, DEFAULT_STATE_PATH, configure_logging
 from vzc.cli._summaries import _attempt_summary
 
 
 def register(group: click.Group) -> None:
     @group.command()
-    @click.option("--timeout", "timeout_s", type=int, default=60)
+    @click.option("--timeout", "timeout_s", type=int, default=DEFAULT_TIMEOUT_S)
     @click.option(
         "--access",
         type=click.Choice(["direct", "external"]),
@@ -50,16 +51,22 @@ def register(group: click.Group) -> None:
         on-disk cache at ``VZC_CACHE_DIR``.
         """
         configure_logging(verbose)
-        from vzc.pipeline._attempt import attempt as _attempt
+        from vzc.pipeline._attempt import (
+            ConsecutiveForbiddenError,
+            attempt as _attempt,
+        )
 
         if read_check and access != "external":
             raise click.UsageError(
                 "--read-check compares against the cached granule, so it needs "
                 "--access external (run prefetch first)."
             )
-        n = _attempt(
-            access=cast(AccessMode, access),
-            timeout_s=timeout_s,
-            read_check=read_check,
-        )
+        try:
+            n = _attempt(
+                access=cast(AccessMode, access),
+                timeout_s=timeout_s,
+                read_check=read_check,
+            )
+        except ConsecutiveForbiddenError as e:
+            raise SystemExit(f"\nERROR: {e}") from e
         click.echo(_attempt_summary(DEFAULT_STATE_PATH, DEFAULT_RESULTS, n))

@@ -35,6 +35,12 @@ from vzc.state._io import (
 
 _LOGGER = logging.getLogger(__name__)
 
+_SAVE_EVERY = 10
+"""Collections between incremental ``save_state`` calls for the size backfill.
+
+A long prefetch accumulates ``size_bytes`` backfills in memory; saving only
+at the end would lose them all on an interrupt."""
+
 
 def prefetch(
     *,
@@ -105,7 +111,6 @@ def prefetch(
     }
 
     cap_tracker = CacheSizeTracker(cache_dir, max_bytes=cache_max_bytes)
-    download_tracker = CacheSizeTracker(cache_dir, max_bytes=sys.maxsize)
 
     outer_bar = tqdm(
         total=total_collections,
@@ -131,6 +136,7 @@ def prefetch(
             key=lambda g: g.stratification_bin,
         )
         if not granules:
+            outer_bar.update(1)
             continue
 
         if max_granule_bytes is not None:
@@ -154,8 +160,8 @@ def prefetch(
                 outer_bar.update(1)
                 continue
 
-        first_url = next((g.https_url for g in granules if g.https_url), None)
-        if first_url is None:
+        if not any(g.https_url for g in granules):
+            outer_bar.update(1)
             continue
 
         if verbose:
@@ -163,17 +169,6 @@ def prefetch(
                 f"[{idx}/{total_collections}] rank={rank} {cid} "
                 f"({len(granules)} granules)"
             )
-
-        host_key = f"{urlparse(first_url).scheme}://{urlparse(first_url).netloc}"
-        store = https_stores.get(host_key)
-        if store is None:
-            try:
-                store = make_https_store(first_url)
-            except AuthUnavailable as e:
-                _LOGGER.warning("auth unavailable for %s: %s", cid, e)
-                _emit(f"[{idx}/{total_collections}] {cid}: auth unavailable")
-                continue
-            https_stores[host_key] = store
 
         any_fetch = False
         ok = hit = fail = 0
@@ -188,6 +183,23 @@ def prefetch(
                     _emit(f"  hit   {g.granule_concept_id}")
                 continue
 
+            # Resolve the store from THIS granule's host — granules within a
+            # collection can live on different hosts, so keying off the first
+            # granule's host for the whole collection would send requests to
+            # the wrong origin.
+            host_key = f"{urlparse(url).scheme}://{urlparse(url).netloc}"
+            store = https_stores.get(host_key)
+            if store is None:
+                try:
+                    store = make_https_store(url)
+                except AuthUnavailable as e:
+                    _LOGGER.warning("auth unavailable for %s: %s", cid, e)
+                    _emit(f"  fail  {g.granule_concept_id}: auth unavailable")
+                    summary["granules_failed"] += 1
+                    fail += 1
+                    continue
+                https_stores[host_key] = store
+
             inner_bar = tqdm(
                 total=g.size_bytes if g.size_bytes and g.size_bytes > 0 else None,
                 unit="B",
@@ -198,11 +210,14 @@ def prefetch(
                 disable=not verbose,
             )
             try:
+                # No tracker: the cap is enforced at collection boundaries via
+                # cap_tracker below, and a tracker here would cost one
+                # authenticated HEAD per granule for a per-download cap that
+                # was never finite.
                 written = download_url_to_cache(
                     store=store,
                     url=url,
                     cache_dir=cache_dir,
-                    tracker=download_tracker,
                     on_chunk=inner_bar.update,
                 )
             except Exception as e:
@@ -245,6 +260,10 @@ def prefetch(
             f"(cache {cache_gb:.1f}/{cap_gb:.1f} GB)"
         )
         outer_bar.update(1)
+
+        if state_dirty and idx % _SAVE_EVERY == 0:
+            save_state(state, DEFAULT_STATE_PATH)
+            state_dirty = False
 
         if cap_tracker.current_size >= cache_max_bytes:
             summary["stopped_at_rank"] = int(rank) if rank is not None else 0
