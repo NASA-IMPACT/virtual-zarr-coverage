@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ast
+import importlib
 import py_compile
 import tempfile
 from datetime import datetime, timezone
@@ -377,12 +379,10 @@ def test_generate_script_collection_sniffed_compiles() -> None:
     # Section markers in the documented order.
     markers = [
         "# --- imports ---",
-        "# --- argparse ---",
         "# --- earthaccess login ---",
         "# --- collection UMM ---",
         "# --- granule UMM ---",
         "# --- store construction ---",
-        "# --- cache wiring (optional) ---",
         "# --- inspect ---",
     ]
     positions = [script.index(m) for m in markers]
@@ -404,6 +404,36 @@ def test_generate_script_granule_input_omits_collection_block() -> None:
     _assert_compiles(script)
     assert "# --- collection UMM ---" not in script
     assert "# --- granule UMM ---" in script
+
+
+def _assert_imports_resolve(script: str) -> None:
+    """Every import statement in a generated script must resolve.
+
+    Walks the AST (so imports nested inside ``main`` count too) and checks
+    each module and imported name against the installed environment. Guards
+    against the templates referencing names that no longer exist.
+    """
+    for node in ast.walk(ast.parse(script)):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                importlib.import_module(alias.name)
+        elif isinstance(node, ast.ImportFrom):
+            assert node.module is not None
+            mod = importlib.import_module(node.module)
+            for alias in node.names:
+                if not hasattr(mod, alias.name):
+                    importlib.import_module(f"{node.module}.{alias.name}")
+
+
+def test_generate_script_imports_resolve() -> None:
+    _assert_imports_resolve(generate_script(_target_collection()))
+    _assert_imports_resolve(generate_script(_target_granule()))
+
+
+def test_investigate_script_imports_resolve() -> None:
+    from vzc.pipeline._investigate import _generate_virtual_script
+
+    _assert_imports_resolve(_generate_virtual_script(_target_granule(), None))
 
 
 def test_generate_script_s3_imports_s3store() -> None:

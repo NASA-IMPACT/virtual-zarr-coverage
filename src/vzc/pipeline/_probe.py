@@ -23,8 +23,6 @@ import click
 from vzc.core.formats import FormatFamily, classify_format
 from vzc.pipeline._scripts import (
     _registry_key,
-    render_cache_argparse,
-    render_cache_wiring,
     render_earthaccess_login,
     render_inspect_block,
     render_store,
@@ -435,16 +433,10 @@ def generate_script(target: ProbeTarget) -> str:
         f"{optional_inspect_imports}"
     )
 
-    argparse_block = "    # --- argparse ---\n" + render_cache_argparse()
-
     login_block = "    # --- earthaccess login ---\n" + render_earthaccess_login()
 
     store_block = "    # --- store construction ---\n" + render_store(
         url=url, provider=target.provider, registry_key=registry_key
-    )
-
-    cache_block = "    # --- cache wiring (optional) ---\n" + render_cache_wiring(
-        registry_key=registry_key
     )
 
     if target.kind == "collection":
@@ -457,15 +449,11 @@ def generate_script(target: ProbeTarget) -> str:
 
     body = (
         "def main() -> None:\n"
-        f"{argparse_block}"
-        "\n"
         f"{login_block}"
         "\n"
         f"{collection_umm}" + ("\n" if collection_umm else "") + f"{granule_umm}"
         "\n"
         f"{store_block}"
-        "\n"
-        f"{cache_block}"
         "\n"
         f"{inspect_section}"
         "\n"

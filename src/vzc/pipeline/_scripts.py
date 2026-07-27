@@ -2,7 +2,7 @@
 
 Pure string-rendering functions. No I/O, no state. Both
 ``repro.generate_script`` and ``probe.generate_script`` consume these so the
-two CLI surfaces emit identical login / store / cache / inspect blocks.
+two CLI surfaces emit identical login / store / inspect blocks.
 
 Each renderer returns a multi-line snippet whose lines start at column 4
 (inside ``def main()``), so callers can splice the output directly into the
@@ -27,28 +27,6 @@ def _registry_key(url: str) -> str:
 def _s3_bucket(url: str) -> str:
     parsed = urlparse(url)
     return parsed.netloc
-
-
-def render_cache_argparse() -> str:
-    """Render the ``--cache``/``--cache-dir``/``--cache-max-size`` argparse block.
-
-    Always emitted — the generated script accepts cache flags whether or not
-    the operator opts in at runtime. Lines are indented 4 spaces (inside
-    ``main``).
-    """
-    return (
-        "    import argparse\n"
-        "    from pathlib import Path\n"
-        "\n"
-        "    parser_cli = argparse.ArgumentParser(description=__doc__)\n"
-        '    parser_cli.add_argument("--cache", action="store_true", '
-        'help="enable on-disk granule cache")\n'
-        '    parser_cli.add_argument("--cache-dir", type=Path, '
-        'default=Path.home() / ".cache" / "virtual-zarr-coverage")\n'
-        '    parser_cli.add_argument("--cache-max-size", type=int, '
-        'default=50 * 1024**3, help="bytes")\n'
-        "    args = parser_cli.parse_args()\n"
-    )
 
 
 def render_earthaccess_login() -> str:
@@ -103,23 +81,6 @@ def render_store(*, url: str, provider: str | None, registry_key: str) -> str:
     raise ValueError(
         f"unsupported URL scheme for store construction: {url!r} "
         "(expected s3:// or https://)"
-    )
-
-
-def render_cache_wiring(*, registry_key: str) -> str:
-    """Render the ``if args.cache: ...`` block that wraps ``store`` on disk."""
-    return (
-        "    if args.cache:\n"
-        "        from vzc.pipeline._stores import (\n"
-        "            CacheSizeTracker,\n"
-        "            DiskCachingReadableStore,\n"
-        "        )\n"
-        "\n"
-        "        tracker = CacheSizeTracker(args.cache_dir, "
-        "max_bytes=args.cache_max_size)\n"
-        "        store = DiskCachingReadableStore(\n"
-        f"            store, prefix={registry_key!r}, tracker=tracker\n"
-        "        )\n"
     )
 
 

@@ -10,8 +10,6 @@ import pytest
 
 from vzc.core.formats import FormatFamily
 from vzc.pipeline._scripts import (
-    render_cache_argparse,
-    render_cache_wiring,
     render_inspect_block,
     render_login_and_store,
 )
@@ -74,23 +72,6 @@ def test_render_login_and_store_rejects_unknown_scheme() -> None:
         render_login_and_store(
             url="ftp://nope/file.nc", provider=None, registry_key="ftp://nope"
         )
-
-
-def test_render_cache_argparse_and_wiring_compile_together() -> None:
-    """argparse + cache wiring should produce a syntactically valid block."""
-    body = render_cache_argparse() + render_cache_wiring(
-        registry_key="https://archive.example"
-    )
-    assert "--cache" in body
-    assert "--cache-dir" in body
-    assert "--cache-max-size" in body
-    assert "DiskCachingReadableStore" in body
-    assert "args.cache" in body
-    # Need an in-scope ``store`` so the body type-checks at compile time —
-    # py_compile only needs syntactic validity, but in case future tests add
-    # more checks, give it a placeholder.
-    src = _wrap_main("    store = None\n" + body)
-    _assert_compiles(src)
 
 
 def test_render_inspect_block_bakes_literals() -> None:

@@ -32,8 +32,6 @@ from vzc.pipeline._probe import (
 )
 from vzc.pipeline._scripts import (
     _registry_key,
-    render_cache_argparse,
-    render_cache_wiring,
     render_login_and_store,
 )
 
@@ -99,8 +97,6 @@ def _generate_virtual_script(
     store_block = render_login_and_store(
         url=url, provider=target.provider, registry_key=registry_key
     )
-    cache_block = render_cache_wiring(registry_key=registry_key)
-    argparse_block = render_cache_argparse()
     store_import = (
         "from obstore.store import S3Store"
         if is_s3
@@ -121,11 +117,7 @@ def _generate_virtual_script(
 
     body = (
         "def main() -> None:\n"
-        f"{argparse_block}"
-        "\n"
         f"{store_block}"
-        "\n"
-        f"{cache_block}"
         "\n"
         f"    url = {url!r}\n"
         f"    family = FormatFamily({family.value!r})\n"
