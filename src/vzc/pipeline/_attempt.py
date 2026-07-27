@@ -807,7 +807,7 @@ def attempt(
 
     Reads ``output/state.json`` and ``output/results/`` (relative to cwd).
     With ``access="external"``, reads granule bytes from the cache at
-    ``NASA_VZ_SURVEY_CACHE_DIR`` (default ``~/.cache/nasa-virtual-zarr-survey``)
+    ``VZC_CACHE_DIR`` (default ``~/.cache/virtual-zarr-coverage``)
     and fails fast on miss — run ``prefetch`` first. With ``access="direct"``
     the cache is unused (in-region S3 is fast and free).
     """

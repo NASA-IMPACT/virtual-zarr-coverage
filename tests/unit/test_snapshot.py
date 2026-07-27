@@ -234,7 +234,7 @@ def _setup_snapshot_layout(tmp_path: Path) -> None:
 def test_snapshot_cli_release(tmp_path: Path, stub_attempt_one, monkeypatch) -> None:
     _setup_snapshot_layout(tmp_path)
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("NASA_VZ_SURVEY_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("VZC_CACHE_DIR", str(tmp_path / "cache"))
 
     runner = CliRunner()
     result = runner.invoke(cli, ["run", "--access", "external"])
@@ -246,10 +246,10 @@ def test_snapshot_cli_release(tmp_path: Path, stub_attempt_one, monkeypatch) -> 
 def test_snapshot_cli_external_uses_cache_dir(
     tmp_path: Path, stub_attempt_one, monkeypatch
 ) -> None:
-    """`--access external` reads from NASA_VZ_SURVEY_CACHE_DIR."""
+    """`--access external` reads from VZC_CACHE_DIR."""
     _setup_snapshot_layout(tmp_path)
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("NASA_VZ_SURVEY_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("VZC_CACHE_DIR", str(tmp_path / "cache"))
 
     captured: dict = {}
     import vzc.pipeline._attempt as attempt_mod

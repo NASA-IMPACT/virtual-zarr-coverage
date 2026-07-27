@@ -46,8 +46,8 @@ def prefetch(
     """Pre-warm the cache with sampled granules in popularity order.
 
     Reads ``output/state.json`` (relative to cwd). Cache directory comes
-    from ``NASA_VZ_SURVEY_CACHE_DIR`` (env), default
-    ``~/.cache/nasa-virtual-zarr-survey``. ``cache_max_bytes`` defaults to
+    from ``VZC_CACHE_DIR`` (env), default
+    ``~/.cache/virtual-zarr-coverage``. ``cache_max_bytes`` defaults to
     ``DEFAULT_CACHE_MAX_BYTES`` (50 GB).
 
     HTTPS-only — prefetch always reads ``https_url`` from each granule. The

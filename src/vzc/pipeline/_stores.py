@@ -650,7 +650,7 @@ class StoreCache:
         if self.cache_dir is None:
             raise AuthUnavailable(
                 "--access external is cache-only. Run prefetch first and pass "
-                "--cache-dir / NASA_VZ_SURVEY_CACHE_DIR."
+                "--cache-dir / VZC_CACHE_DIR."
             )
         prefix = f"{parsed.scheme}://{parsed.netloc}"
         ro = self._ro.get(prefix)

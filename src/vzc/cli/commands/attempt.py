@@ -47,7 +47,7 @@ def register(group: click.Group) -> None:
 
         Reads ``output/state.json``. Writes Parquet shards under
         ``output/results/``. With ``--access external``, also reads from the
-        on-disk cache at ``NASA_VZ_SURVEY_CACHE_DIR``.
+        on-disk cache at ``VZC_CACHE_DIR``.
         """
         configure_logging(verbose)
         from vzc.pipeline._attempt import attempt as _attempt

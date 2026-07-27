@@ -44,7 +44,7 @@ def render_cache_argparse() -> str:
         '    parser_cli.add_argument("--cache", action="store_true", '
         'help="enable on-disk granule cache")\n'
         '    parser_cli.add_argument("--cache-dir", type=Path, '
-        'default=Path.home() / ".cache" / "nasa-virtual-zarr-survey")\n'
+        'default=Path.home() / ".cache" / "virtual-zarr-coverage")\n'
         '    parser_cli.add_argument("--cache-max-size", type=int, '
         'default=50 * 1024**3, help="bytes")\n'
         "    args = parser_cli.parse_args()\n"

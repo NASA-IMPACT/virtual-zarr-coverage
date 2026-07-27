@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Literal
 
 # ---------------------------------------------------------------------------
-# Workspace paths (relative to cwd; overridden by NASA_VZ_SURVEY_CACHE_DIR for
+# Workspace paths (relative to cwd; overridden by VZC_CACHE_DIR for
 # the cache only)
 # ---------------------------------------------------------------------------
 
@@ -31,13 +31,13 @@ DEFAULT_PYPROJECT = Path("pyproject.toml")
 def cache_dir() -> Path:
     """Granule cache directory.
 
-    Honors ``NASA_VZ_SURVEY_CACHE_DIR``; otherwise
-    ``~/.cache/nasa-virtual-zarr-survey``.
+    Honors ``VZC_CACHE_DIR``; otherwise
+    ``~/.cache/virtual-zarr-coverage``.
     """
-    env = os.environ.get("NASA_VZ_SURVEY_CACHE_DIR")
+    env = os.environ.get("VZC_CACHE_DIR")
     if env:
         return Path(env)
-    return Path.home() / ".cache" / "nasa-virtual-zarr-survey"
+    return Path.home() / ".cache" / "virtual-zarr-coverage"
 
 
 # Back-compat alias for code that imports the static path. Prefer ``cache_dir()``

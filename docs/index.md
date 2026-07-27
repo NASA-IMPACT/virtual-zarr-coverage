@@ -145,13 +145,13 @@ uv run vzc discover --top 20 --dry-run
 
 ### Caching granule bytes
 
-For `--access external`, the survey reads from a local cache at `~/.cache/nasa-virtual-zarr-survey/` and never fetches over HTTPS at attempt time. Populate the cache with `prefetch` first:
+For `--access external`, the survey reads from a local cache at `~/.cache/virtual-zarr-coverage/` and never fetches over HTTPS at attempt time. Populate the cache with `prefetch` first:
 
 ```bash
 uv run vzc prefetch --cache-max-size 50GB
 ```
 
-`prefetch` walks collections in `popularity_rank` order and downloads each sampled granule's `https_url`. Override the cache location with the `NASA_VZ_SURVEY_CACHE_DIR` environment variable. The cap is checked at collection boundaries, so the collection that crosses it finishes writing all its granules before the run stops. See the contributing guide for cache layout and inspection tips.
+`prefetch` walks collections in `popularity_rank` order and downloads each sampled granule's `https_url`. Override the cache location with the `VZC_CACHE_DIR` environment variable. The cap is checked at collection boundaries, so the collection that crosses it finishes writing all its granules before the run stops. See the contributing guide for cache layout and inspection tips.
 
 ### Checking values: `--read-check`
 

@@ -455,7 +455,7 @@ Re-running `attempt` after a VirtualiZarr bump, a taxonomy refinement, or a new 
 
 The cache regime is split between writer and reader by access mode:
 
-- `prefetch` is the **only** writer of the on-disk cache. HTTPS-only — it walks `state.collections` in `popularity_rank` order and downloads each sampled granule's `https_url`. Cache dir defaults to `~/.cache/nasa-virtual-zarr-survey/`, override via `NASA_VZ_SURVEY_CACHE_DIR`.
+- `prefetch` is the **only** writer of the on-disk cache. HTTPS-only — it walks `state.collections` in `popularity_rank` order and downloads each sampled granule's `https_url`. Cache dir defaults to `~/.cache/virtual-zarr-coverage/`, override via `VZC_CACHE_DIR`.
 - `attempt --access external` is **cache-only**: it reads from the cache and fails fast on miss. The operator runs `prefetch` first; missing granules don't fall through to a network fetch.
 - `attempt --access direct` skips the cache entirely. In-region S3 reads are fast and free, so caching adds no value.
 
@@ -823,7 +823,7 @@ Prefetch-specific (`prefetch`):
 - `--max-granule-size SIZE` — skip whole collections containing any granule larger than this
 - `--collection ID` — restrict to one collection (bypasses the popularity-rank requirement)
 - `-v, --verbose` — per-granule progress lines
-- `NASA_VZ_SURVEY_CACHE_DIR` env var — default `~/.cache/nasa-virtual-zarr-survey/`
+- `VZC_CACHE_DIR` env var — default `~/.cache/virtual-zarr-coverage/`
 
 Attempt-specific (`attempt`):
 

@@ -55,7 +55,7 @@ def register(group: click.Group) -> None:
         """Run attempt + render and emit a ``*.summary.json`` digest.
 
         With ``--access external`` (default), reads from the cache at
-        ``NASA_VZ_SURVEY_CACHE_DIR`` (default ``~/.cache/nasa-virtual-zarr-survey``).
+        ``VZC_CACHE_DIR`` (default ``~/.cache/virtual-zarr-coverage``).
         Run ``prefetch`` first to populate the cache; missing granules will
         fail fast in attempt.
 

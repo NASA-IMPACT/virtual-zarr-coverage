@@ -15,7 +15,7 @@ def register(group: click.Group) -> None:
         "cache_max_size",
         type=str,
         default=DEFAULT_CACHE_MAX_SIZE,
-        envvar="NASA_VZ_SURVEY_CACHE_MAX_SIZE",
+        envvar="VZC_CACHE_MAX_SIZE",
         help="Soft cap on cache size; checked at collection boundaries, so the "
         "collection that crosses the cap finishes writing before the run stops.",
     )
@@ -54,8 +54,8 @@ def register(group: click.Group) -> None:
         HTTPS-only — the single writer of the on-disk cache. ``attempt
         --access external`` reads from the cache and fails fast on miss.
 
-        The cache directory comes from ``NASA_VZ_SURVEY_CACHE_DIR`` (env);
-        default is ``~/.cache/nasa-virtual-zarr-survey``. Reads
+        The cache directory comes from ``VZC_CACHE_DIR`` (env);
+        default is ``~/.cache/virtual-zarr-coverage``. Reads
         ``output/state.json``.
         """
         from vzc.pipeline._prefetch import prefetch as _prefetch
