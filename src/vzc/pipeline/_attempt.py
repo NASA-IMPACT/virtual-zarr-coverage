@@ -419,7 +419,12 @@ def attempt_one(
         store = LocalStore(prefix=str(local.parent))
     registry = _build_registry(store, url)
 
-    # Shared state written by the worker thread only.
+    # Worker-private result: the daemon thread writes phase outcomes here, not
+    # into `result`. The main thread merges a phase's fields into `result` only
+    # after that phase's event has fired (`Event.wait` establishes
+    # happens-before), so a worker that outlives the timeout can never mutate
+    # the row after it has been handed to the ResultWriter.
+    wres = AttemptResult()
     manifest_ref: list = []
     dataset_ref: list = []
     datatree_ref: list = []
@@ -445,25 +450,25 @@ def attempt_one(
         try:
             t = time.monotonic()
             ms = parser(url=url, registry=registry)
-            result.parse_duration_s = time.monotonic() - t
+            wres.parse_duration_s = time.monotonic() - t
             manifest_ref.append(ms)
-            result.parse_success = True
+            wres.parse_success = True
         except BaseException as exc:
             tb_str = _truncate(traceback.format_exc(), 4096)
-            result.parse_error_type = type(exc).__name__
-            result.parse_error_message = _truncate(str(exc), 2048)
-            result.parse_error_traceback = tb_str
+            wres.parse_error_type = type(exc).__name__
+            wres.parse_error_message = _truncate(str(exc), 2048)
+            wres.parse_error_traceback = tb_str
         finally:
             parse_done.set()
 
-        if not result.parse_success:
+        if not wres.parse_success:
             dataset_done.set()
             datatree_done.set()
             return
 
         # Phase 4a: Datasetability
         if ov.skip_dataset:
-            result.dataset_success = None  # signals "skipped via override"
+            wres.dataset_success = None  # signals "skipped via override"
             dataset_done.set()
         else:
             try:
@@ -471,21 +476,21 @@ def attempt_one(
                 ds = apply_to_dataset_call(manifest_ref[0], ov.dataset_kwargs)
                 if _has_no_variables(ds):
                     raise EmptyDataset("the file opened with no variables")
-                result.dataset_duration_s = time.monotonic() - t
+                wres.dataset_duration_s = time.monotonic() - t
                 dataset_ref.append(ds)
-                result.dataset_success = True
+                wres.dataset_success = True
             except BaseException as exc:
                 tb_str = _truncate(traceback.format_exc(), 4096)
-                result.dataset_success = False
-                result.dataset_error_type = type(exc).__name__
-                result.dataset_error_message = _truncate(str(exc), 2048)
-                result.dataset_error_traceback = tb_str
+                wres.dataset_success = False
+                wres.dataset_error_type = type(exc).__name__
+                wres.dataset_error_message = _truncate(str(exc), 2048)
+                wres.dataset_error_traceback = tb_str
             finally:
                 dataset_done.set()
 
         # Phase 4b: Datatreeability
         if ov.skip_datatree:
-            result.datatree_success = None
+            wres.datatree_success = None
             datatree_done.set()
         else:
             try:
@@ -493,15 +498,15 @@ def attempt_one(
                 dt = apply_to_datatree_call(manifest_ref[0], ov.datatree_kwargs)
                 if _has_no_variables(dt):
                     raise EmptyDataTree("no group holds a variable")
-                result.datatree_duration_s = time.monotonic() - t
+                wres.datatree_duration_s = time.monotonic() - t
                 datatree_ref.append(dt)
-                result.datatree_success = True
+                wres.datatree_success = True
             except BaseException as exc:
                 tb_str = _truncate(traceback.format_exc(), 4096)
-                result.datatree_success = False
-                result.datatree_error_type = type(exc).__name__
-                result.datatree_error_message = _truncate(str(exc), 2048)
-                result.datatree_error_traceback = tb_str
+                wres.datatree_success = False
+                wres.datatree_error_type = type(exc).__name__
+                wres.datatree_error_message = _truncate(str(exc), 2048)
+                wres.datatree_error_traceback = tb_str
             finally:
                 datatree_done.set()
 
@@ -515,13 +520,15 @@ def attempt_one(
     # timeout_s is the total budget across all phases, not a per-phase cap.
     # Each event.wait gets the remaining budget so a single granule can't
     # consume up to 3*timeout_s of wall time.
+    phase_completed: dict[str, bool] = {}
     for phase_name, event in [
         ("parse", parse_done),
         ("dataset", dataset_done),
         ("datatree", datatree_done),
     ]:
         remaining = deadline - time.monotonic()
-        if remaining <= 0 or not event.wait(timeout=remaining):
+        phase_completed[phase_name] = remaining > 0 and event.wait(timeout=remaining)
+        if not phase_completed[phase_name]:
             elapsed = time.monotonic() - t0
             result.timed_out = True
             result.timed_out_phase = phase_name
@@ -542,6 +549,23 @@ def attempt_one(
                 result.datatree_error_message = msg
             break
 
+    # Merge completed phases from the worker-private result. The timed-out
+    # phase (and any phase after it) is deliberately not merged: the timeout
+    # verdict above stands even if the worker finished the phase a moment
+    # after the deadline, and `wres` may still be mutating.
+    for prefix in ("parse", "dataset", "datatree"):
+        if not phase_completed.get(prefix):
+            continue
+        for suffix in (
+            "success",
+            "error_type",
+            "error_message",
+            "error_traceback",
+            "duration_s",
+        ):
+            field = f"{prefix}_{suffix}"
+            setattr(result, field, getattr(wres, field))
+
     result.duration_s = time.monotonic() - t0
 
     # Compute overall success: parse AND at least one of dataset/datatree succeeded.
@@ -550,8 +574,11 @@ def attempt_one(
     ):
         result.success = True
 
-    # Fingerprint: use xr.Dataset when available; skip when only datatree succeeded.
-    if dataset_ref:
+    # Fingerprint: use xr.Dataset when available; skip when only datatree
+    # succeeded. Gate on the merged dataset_success (not `dataset_ref` alone):
+    # after a timeout the worker may still be appending to `dataset_ref`, and a
+    # timed-out row must never carry a fingerprint.
+    if result.dataset_success is True and dataset_ref:
         try:
             from vzc.pipeline._cubability import (
                 extract_fingerprint,

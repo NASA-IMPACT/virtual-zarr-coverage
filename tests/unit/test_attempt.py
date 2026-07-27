@@ -875,6 +875,66 @@ def test_attempt_one_skip_dataset_skips_phase(monkeypatch) -> None:
     assert result.override_applied is True
 
 
+def test_attempt_one_timeout_result_immune_to_late_worker_writes(monkeypatch):
+    """A worker that outlives the timeout must not mutate the returned row.
+
+    The daemon worker keeps running after `attempt_one` returns on timeout.
+    Because `ResultWriter` buffers the `AttemptResult` object until flush, any
+    late worker write would corrupt the Parquet log (e.g. `parse_success=True`
+    alongside `parse_error_type="TimeoutError"`).
+    """
+    import threading
+    import time
+
+    release = threading.Event()
+    worker_finished = threading.Event()
+
+    class FakeMS:
+        def to_virtual_dataset(self, **kw):
+            return object()
+
+        def to_virtual_datatree(self, **kw):
+            worker_finished.set()
+            return object()
+
+    class SlowParser:
+        def __call__(self, *, url, registry):
+            release.wait(timeout=10)
+            return FakeMS()
+
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.dispatch_parser", lambda fam, **_: SlowParser()
+    )
+    monkeypatch.setattr("vzc.pipeline._attempt._build_registry", lambda s, u: object())
+
+    result = attempt_one(
+        url="s3://bucket/file.nc",
+        family=FormatFamily.NETCDF4,
+        store=object(),
+        timeout_s=1,
+    )
+
+    assert result.timed_out is True
+    assert result.timed_out_phase == "parse"
+    assert result.parse_success is False
+    assert result.parse_error_type == "TimeoutError"
+    assert result.success is False
+
+    # Un-hang the worker and let it run all phases to completion, then check
+    # the already-returned row was not retroactively mutated.
+    release.set()
+    assert worker_finished.wait(timeout=5)
+    time.sleep(0.2)
+
+    assert result.parse_success is False
+    assert result.parse_error_type == "TimeoutError"
+    assert result.dataset_success is None
+    assert result.datatree_success is None
+    assert result.timed_out is True
+    assert result.success is False
+    assert result.fingerprint is None
+
+
 # ---------------------------------------------------------------------------
 # pending_granules behavior (state-based)
 # ---------------------------------------------------------------------------
