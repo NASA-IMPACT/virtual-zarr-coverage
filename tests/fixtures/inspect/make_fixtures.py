@@ -54,7 +54,15 @@ def make_zarr() -> None:
         shutil.rmtree(p)
     store = zarr.storage.LocalStore(str(p))
     root = zarr.create_group(store=store, zarr_format=3)
-    a = root.create_array("temp", shape=(3, 4), chunks=(3, 4), dtype="float32")
+    # dimension_names is required for xarray to determine variable dims, so
+    # without it the fixture can never pass the datasetability phase.
+    a = root.create_array(
+        "temp",
+        shape=(3, 4),
+        chunks=(3, 4),
+        dtype="float32",
+        dimension_names=["y", "x"],
+    )
     a[:] = np.arange(12, dtype="float32").reshape(3, 4)
 
 

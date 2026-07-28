@@ -58,6 +58,51 @@ def test_unknown_phase_rejected(tmp_path: Path) -> None:
         load_introductions(p)
 
 
+def test_unquoted_toml_date_accepted(tmp_path: Path) -> None:
+    """TOML parses an unquoted date as a native ``datetime.date``; both the
+    quoted-string and native forms must load identically."""
+    p = tmp_path / "intros.toml"
+    p.write_text(
+        "[has_datatree]\n"
+        'phases = ["datatree"]\n'
+        'first_in_vz = "2.0.0"\n'
+        "introduced = 2026-03-15\n"
+        'description = "x"\n'
+    )
+    intros = load_introductions(p)
+    assert intros[0].introduced == date(2026, 3, 15)
+
+
+def test_unquoted_toml_datetime_accepted(tmp_path: Path) -> None:
+    """An unquoted TOML datetime (parsed as ``datetime.datetime``) is truncated
+    to its date."""
+    p = tmp_path / "intros.toml"
+    p.write_text(
+        "[has_datatree]\n"
+        'phases = ["datatree"]\n'
+        'first_in_vz = "2.0.0"\n'
+        "introduced = 2026-03-15T12:30:00Z\n"
+        'description = "x"\n'
+    )
+    intros = load_introductions(p)
+    assert intros[0].introduced == date(2026, 3, 15)
+
+
+def test_non_date_introduced_rejected_with_domain_error(tmp_path: Path) -> None:
+    """A non-date, non-string ``introduced`` must raise FeatureIntroductionsError,
+    not leak a raw TypeError."""
+    p = tmp_path / "intros.toml"
+    p.write_text(
+        "[bad]\n"
+        'phases = ["parse"]\n'
+        'first_in_vz = "1.0.0"\n'
+        "introduced = 20260315\n"
+        'description = "x"\n'
+    )
+    with pytest.raises(FeatureIntroductionsError, match="introduced"):
+        load_introductions(p)
+
+
 def test_invalid_introduced_date_rejected(tmp_path: Path) -> None:
     p = tmp_path / "intros.toml"
     p.write_text(

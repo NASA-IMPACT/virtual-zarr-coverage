@@ -9,8 +9,9 @@ charts plus a state-transition diff and feature-introductions table.
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from vzc._config import DEFAULT_INTROS_PATH  # noqa: F401  (re-exported)
 from vzc.state._digest import LoadedSummary, load_summary
@@ -93,6 +94,22 @@ def _funnel_series(
     return series
 
 
+def _intros_in_range(
+    intros: list["FeatureIntroduction"], snapshot_dates: list[str]
+) -> list["FeatureIntroduction"]:
+    """Keep only intros dated within the plotted snapshot range.
+
+    A marker outside the range would stretch the time axis (and, back when the
+    axis was categorical, appeared as a phantom category at the right edge).
+    """
+    dated = [d for d in snapshot_dates if d]
+    if not dated:
+        return []
+    lo = date.fromisoformat(min(dated))
+    hi = date.fromisoformat(max(dated))
+    return [i for i in intros if lo <= i.introduced <= hi]
+
+
 def _render_funnel_chart(
     series: dict[str, list[tuple[str, float]]],
     intros: list["FeatureIntroduction"],
@@ -115,6 +132,16 @@ def _render_funnel_chart(
         for date_, pct in points:
             rows.append({"date": date_, "phase": phase, "pct": pct})
     df = pd.DataFrame(rows)
+    # A real datetime axis (not string categories) so intro markers land at
+    # their actual date, including between snapshots. An undated release has
+    # no place on a time axis; drop it rather than plot it at NaT.
+    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+    df = df[df.date.notna()]
+    if df.empty:
+        return None
+
+    intros = _intros_in_range(intros, [d for pts in series.values() for d, _ in pts])
+    y_max = max(df.pct.max(), 1.0)
 
     fig, ax = plt.subplots(figsize=(9, 5))
     for phase in ("parse", "dataset", "datatree", "cubability"):
@@ -122,9 +149,7 @@ def _render_funnel_chart(
         if not sub.empty:
             ax.plot(sub.date, sub.pct, marker="o", label=phase)
     for intro in intros:
-        # matplotlib accepts string x-positions when the axis is categorical
-        # (snapshot dates render as strings here).
-        intro_x: Any = intro.introduced.isoformat()
+        intro_x = pd.Timestamp(intro.introduced)
         ax.axvline(
             x=intro_x,
             color="gray",
@@ -155,7 +180,18 @@ def _render_funnel_chart(
         sub = df[df.phase == p].sort_values("date")
         if not sub.empty:
             curves.append(hv.Curve(sub, "date", "pct", label=p))
-    chart = hv.Overlay(curves).opts(
+    marks = []
+    for intro in intros:
+        intro_x = pd.Timestamp(intro.introduced)
+        marks.append(
+            hv.VLine(intro_x).opts(color="gray", line_dash="dashed", alpha=0.5)
+        )
+        marks.append(
+            hv.Text(intro_x, y_max * 0.95, f"vz {intro.first_in_vz}: {intro.key}").opts(
+                angle=90, text_font_size="8pt", text_align="right"
+            )
+        )
+    chart = hv.Overlay(curves + marks).opts(
         width=900, height=400, title="Funnel over time", show_grid=True
     )
     html = figures_dir / "funnel_over_time.html"

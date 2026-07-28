@@ -33,9 +33,11 @@ def register(group: click.Group) -> None:
         from vzc._config import DEFAULT_REPORT
         from vzc.render._orchestrate import render
 
-        render(from_data=from_data, history=history)
+        warning = render(from_data=from_data, history=history)
         click.echo(f"Wrote {DEFAULT_REPORT}")
         if history:
             from vzc._config import DEFAULT_HISTORY_PAGE
 
             click.echo(f"Wrote {DEFAULT_HISTORY_PAGE}")
+        if warning:
+            click.secho(warning, err=True, fg="yellow")

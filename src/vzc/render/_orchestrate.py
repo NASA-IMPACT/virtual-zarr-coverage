@@ -37,13 +37,16 @@ def _sha256_of_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def render(*, from_data: Path | str | None = None, history: bool = False) -> None:
+def render(*, from_data: Path | str | None = None, history: bool = False) -> str | None:
     """Read survey state plus Parquet results and write the report.
 
     Reads ``output/state.json`` and ``output/results/`` (relative to cwd).
     Writes ``docs/results/index.md`` plus figure assets under
     ``docs/results/figures/``. Idempotent and cheap: re-run after refining
     ``taxonomy.py`` to update the Markdown without re-running ``attempt``.
+
+    Returns the locked-sample-drift warning from :func:`run_history` when
+    ``history`` is set and drift was detected, else ``None``.
 
     Parameters
     ----------
@@ -75,9 +78,10 @@ def render(*, from_data: Path | str | None = None, history: bool = False) -> Non
     )
 
     if history:
-        run_history(
+        return run_history(
             DEFAULT_HISTORY_DIR, DEFAULT_HISTORY_PAGE, intros_path=DEFAULT_INTROS_PATH
         )
+    return None
 
 
 def _run_render(

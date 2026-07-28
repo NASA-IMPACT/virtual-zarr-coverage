@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import tomllib
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 
@@ -56,15 +56,23 @@ def load_introductions(path: Path | str) -> list[FeatureIntroduction]:
         first_in_vz = entry.get("first_in_vz")
         if not first_in_vz:
             raise FeatureIntroductionsError(f"feature {key!r} missing first_in_vz")
-        introduced_str = entry.get("introduced")
-        if not introduced_str:
+        introduced_raw = entry.get("introduced")
+        if not introduced_raw:
             raise FeatureIntroductionsError(f"feature {key!r} missing introduced date")
-        try:
-            introduced = date.fromisoformat(introduced_str)
-        except ValueError as e:
-            raise FeatureIntroductionsError(
-                f"feature {key!r}: introduced must be ISO date; got {introduced_str!r}"
-            ) from e
+        # TOML parses an unquoted date/datetime into a native object; a quoted
+        # one arrives as str. Accept both spellings of the same value.
+        if isinstance(introduced_raw, datetime):
+            introduced = introduced_raw.date()
+        elif isinstance(introduced_raw, date):
+            introduced = introduced_raw
+        else:
+            try:
+                introduced = date.fromisoformat(introduced_raw)
+            except (TypeError, ValueError) as e:
+                raise FeatureIntroductionsError(
+                    f"feature {key!r}: introduced must be an ISO date; "
+                    f"got {introduced_raw!r}"
+                ) from e
         description = entry.get("description", "")
         intros.append(
             FeatureIntroduction(

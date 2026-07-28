@@ -808,3 +808,194 @@ def test_a_feasible_result_recorded_before_tiers_existed_counts_as_before():
     from vzc.pipeline._cubability import CubabilityResult
 
     assert CubabilityResult(CubabilityVerdict.FEASIBLE).joins_cleanly is True
+
+
+# ---------------------------------------------------------------------------
+# extract_fingerprint (real xarray Datasets, no mocks)
+# ---------------------------------------------------------------------------
+
+
+def _dataset(n_time=3, t0=0):
+    import numpy as np
+    import xarray as xr
+
+    time = np.arange(t0, t0 + n_time, dtype="int64")
+    lat = np.linspace(-90, 90, 4, dtype="float32")
+    temp = np.zeros((n_time, 4), dtype="float32")
+    return xr.Dataset(
+        {"temp": (("time", "lat"), temp)},
+        coords={"time": ("time", time), "lat": ("lat", lat)},
+    )
+
+
+def test_extract_fingerprint_structure_and_json_round_trip():
+    from vzc.pipeline._cubability import extract_fingerprint
+
+    fp = extract_fingerprint(_dataset())
+    assert fp["dims"] == {"time": 3, "lat": 4}
+    temp = fp["data_vars"]["temp"]
+    assert temp["dtype"] == "float32"
+    assert temp["dims"] == ["time", "lat"]
+    # No encoding and eager numpy backing: chunks fall back to the shape.
+    assert temp["chunks"] == [3, 4]
+    assert temp["fill_value"] is None
+    assert temp["codecs"] == []
+
+    time_coord = fp["coords"]["time"]
+    assert time_coord["dtype"] == "int64"
+    assert time_coord["shape"] == [3]
+    assert time_coord["values_hash"]
+    assert time_coord["min"] == 0
+    assert time_coord["max"] == 2
+
+    round_tripped = fingerprint_from_json(fingerprint_to_json(fp))
+    assert round_tripped == fp
+
+
+def test_extract_fingerprint_prefers_encoding_chunks():
+    from vzc.pipeline._cubability import extract_fingerprint
+
+    ds = _dataset()
+    ds["temp"].encoding["chunks"] = (1, 4)
+    fp = extract_fingerprint(ds)
+    assert fp["data_vars"]["temp"]["chunks"] == [1, 4]
+
+
+def test_extract_fingerprint_zarr_style_int_chunks():
+    """ManifestArray-backed variables expose ``.chunks`` as a tuple of ints
+    (the Zarr chunk shape), not dask's tuple-of-tuples; both must work."""
+    import numpy as np
+    import xarray as xr
+
+    from vzc.pipeline._cubability import extract_fingerprint
+
+    class _ZarrStyleArray:
+        """Duck array whose .chunks is a flat tuple of ints, like ManifestArray."""
+
+        shape = (3, 4)
+        dtype = np.dtype("float32")
+        ndim = 2
+        chunks = (1, 4)
+        size = 12
+
+        def __array_function__(self, func, types, args, kwargs):
+            raise NotImplementedError
+
+        def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
+            raise NotImplementedError
+
+    var = xr.Variable(("time", "lat"), _ZarrStyleArray())
+    ds = xr.Dataset({"temp": var})
+    fp = extract_fingerprint(ds)
+    assert fp["data_vars"]["temp"]["chunks"] == [1, 4]
+
+
+def test_extract_fingerprint_dask_style_tuple_chunks():
+    import numpy as np
+    import xarray as xr
+
+    from vzc.pipeline._cubability import extract_fingerprint
+
+    class _DaskStyleArray:
+        """Duck array whose .chunks is a tuple of per-dim block-size tuples."""
+
+        shape = (4, 4)
+        dtype = np.dtype("float32")
+        ndim = 2
+        chunks = ((2, 2), (4,))
+        size = 16
+
+        def __array_function__(self, func, types, args, kwargs):
+            raise NotImplementedError
+
+        def __array_ufunc__(self, ufunc, method, *inputs, **kwargs):
+            raise NotImplementedError
+
+    var = xr.Variable(("time", "lat"), _DaskStyleArray())
+    ds = xr.Dataset({"temp": var})
+    fp = extract_fingerprint(ds)
+    assert fp["data_vars"]["temp"]["chunks"] == [2, 4]
+
+
+def test_extract_fingerprint_preserves_falsy_fill_value():
+    from vzc.pipeline._cubability import extract_fingerprint
+
+    ds = _dataset()
+    ds["temp"].encoding["_FillValue"] = 0.0
+    fp = extract_fingerprint(ds)
+    assert fp["data_vars"]["temp"]["fill_value"] == "0.0"
+
+    ds2 = _dataset()
+    ds2["temp"].encoding["fill_value"] = -9999
+    fp2 = extract_fingerprint(ds2)
+    assert fp2["data_vars"]["temp"]["fill_value"] == "-9999"
+
+
+def test_extract_fingerprint_codecs_from_v2_and_v3_encoding_keys():
+    from vzc.pipeline._cubability import extract_fingerprint
+
+    class _Blosc:
+        pass
+
+    class _Shuffle:
+        pass
+
+    ds = _dataset()
+    ds["temp"].encoding["compressor"] = _Blosc()
+    ds["temp"].encoding["filters"] = [_Shuffle(), None]
+    fp = extract_fingerprint(ds)
+    assert fp["data_vars"]["temp"]["codecs"] == ["_Blosc", "_Shuffle"]
+
+    ds2 = _dataset()
+    ds2["temp"].encoding["codecs"] = ["zstd", _Blosc()]
+    fp2 = extract_fingerprint(ds2)
+    assert fp2["data_vars"]["temp"]["codecs"] == ["zstd", "_Blosc"]
+
+
+def test_extract_fingerprint_datetime_coord_endpoints():
+    import numpy as np
+    import xarray as xr
+
+    from vzc.pipeline._cubability import extract_fingerprint
+
+    time = np.array(
+        ["2026-01-01T00:00:00", "2026-01-02T00:00:00"], dtype="datetime64[ns]"
+    )
+    ds = xr.Dataset(
+        {"temp": (("time",), np.zeros(2, dtype="float32"))},
+        coords={"time": ("time", time)},
+    )
+    fp = extract_fingerprint(ds)
+    time_coord = fp["coords"]["time"]
+    assert time_coord["min"] == "2026-01-01T00:00:00"
+    assert time_coord["max"] == "2026-01-02T00:00:00"
+
+
+def test_extract_fingerprint_feeds_check_cubability_end_to_end():
+    """Two granules differing only along time must come out FEASIBLE with
+    time detected as the concat dim — the real production data path."""
+    from vzc.pipeline._cubability import extract_fingerprint
+
+    fp1 = fingerprint_from_json(
+        fingerprint_to_json(extract_fingerprint(_dataset(t0=0)))
+    )
+    fp2 = fingerprint_from_json(
+        fingerprint_to_json(extract_fingerprint(_dataset(t0=3)))
+    )
+    result = check_cubability([fp1, fp2])
+    assert result.verdict is CubabilityVerdict.FEASIBLE
+    assert result.concat_dim == "time"
+
+
+def test_extract_fingerprint_incompatible_dtype_detected_end_to_end():
+    import xarray as xr
+
+    from vzc.pipeline._cubability import extract_fingerprint
+
+    ds1 = _dataset(t0=0)
+    ds2 = _dataset(t0=3)
+    ds2["temp"] = ds2["temp"].astype("float64")
+    fps = [extract_fingerprint(xr.Dataset(d)) for d in (ds1, ds2)]
+    result = check_cubability(fps)
+    assert result.verdict is CubabilityVerdict.INCOMPATIBLE
+    assert "dtype" in result.reason
