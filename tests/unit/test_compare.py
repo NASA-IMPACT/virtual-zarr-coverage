@@ -56,6 +56,7 @@ def _compared(*kinds: DifferenceKind) -> CubabilityResult:
         concat_dim="time",
         differences=differences,
         remedy_tier=hardest_tier(differences),
+        kinds_checked=frozenset(DifferenceKind),
     )
 
 
@@ -141,7 +142,7 @@ def test_blind_spot_when_the_deciding_criterion_is_one_the_survey_lacks():
     score = _score(grade="B", blocker="T: no time dimension; P-sz: small chunks")
     row = _one(score, _compared())
     assert row.label is Label.BLIND_SPOT
-    assert "T" in row.notes
+    assert "not measured here: P-sz, T" in row.notes
 
 
 def test_blind_spot_when_the_survey_never_compared_the_granules():
@@ -211,3 +212,65 @@ def test_rendered_comparison_counts_labels_and_lists_rows():
     assert "| NOT_COMPARABLE | 1 |" in text
     assert "| DISAGREE | 0 |" in text
     assert "| PRODUCT | C1-PROV | A |" in text
+
+
+def _fingerprint(time_start: int, time_size: int, lat_size: int = 5) -> Any:
+    """A granule covering `time_size` steps from `time_start`."""
+    return {
+        "dims": {"time": time_size, "lat": lat_size},
+        "data_vars": {
+            "temp": {
+                "dtype": "float32",
+                "dims": ["time", "lat"],
+                "chunks": [1, 1],
+                "fill_value": None,
+                "codecs": ["Zlib"],
+            }
+        },
+        "coords": {
+            "time": {
+                "dtype": "int64",
+                "dims": ["time"],
+                "shape": [time_size],
+                "values_hash": f"t{time_start}",
+                "min": time_start,
+                "max": time_start + time_size - 1,
+            }
+        },
+    }
+
+
+def test_blind_spot_when_a_clean_row_meets_a_survey_that_compared_no_granules():
+    """Parse and open agree, but none of the cross-granule columns was checked."""
+    row = _one(_score(), CubabilityResult(CubabilityVerdict.EXCLUDED_BY_POLICY))
+    assert row.label is Label.BLIND_SPOT
+    assert "EXCLUDED_BY_POLICY" in row.notes
+
+
+def test_a_check_the_survey_could_not_run_is_not_a_disagreement():
+    """No concat dim was found, so the survey never looked for partial chunks."""
+    from vzc.pipeline._cubability import check_cubability
+
+    cube = check_cubability([_fingerprint(0, 8, 5), _fingerprint(8, 10, 6)])
+    assert cube.concat_dim is None
+    score = _score(grade="D", concat_ok="no", blocker="H3: interior partial chunk")
+    row = _one(score, cube)
+    assert row.label is Label.BLIND_SPOT
+    assert "H3" in row.notes
+
+
+def test_attributes_the_fingerprints_lack_are_not_a_disagreement():
+    from vzc.pipeline._cubability import check_cubability
+
+    cube = check_cubability([_fingerprint(0, 10), _fingerprint(10, 10)])
+    assert cube.verdict is CubabilityVerdict.FEASIBLE
+    score = _score(grade="C", cf_stable="no", blocker="S1: time epochs differ")
+    row = _one(score, cube)
+    assert row.label is Label.BLIND_SPOT
+    assert "S1" in row.notes
+
+
+def test_extents_differing_on_two_axes_match_the_scores_concat_column():
+    """The scores file 'granules differ in extent on two axes' under concat_ok."""
+    score = _score(grade="D", concat_ok="no", blocker="H3: extents differ")
+    assert _one(score, _compared(DifferenceKind.DIM_SIZE_DIFFERS)).label is Label.AGREE

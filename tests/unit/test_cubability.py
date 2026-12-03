@@ -393,3 +393,126 @@ def test_attribute_stored_as_an_array_of_bytes_is_fingerprinted():
     )
     fp = extract_fingerprint(ds)
     assert fp["data_vars"]["o3"]["decode_attrs"]["units"] == "DU"
+
+
+# --- Cases found in review -------------------------------------------------
+
+
+def test_reason_skips_a_silent_difference_that_comes_first():
+    fps = _pair()
+    fps[0]["data_vars"]["temp"]["decode_attrs"] = {"units": "K"}
+    fps[1]["data_vars"]["temp"]["decode_attrs"] = {"units": "degC"}
+    fps[1]["data_vars"]["temp"]["chunks"] = [1, 2, 10]
+    r = check_cubability(fps)
+    assert _kinds(r)[0] is DifferenceKind.UNITS_DIFFER
+    assert "chunk shape incompatible" in r.reason
+
+
+def test_no_tier_is_claimed_when_no_concat_dim_was_found_and_nothing_differed():
+    """Half the checks need a concat dim; without one 'no difference' is unknown."""
+    fps = [
+        _fp(time_size=8, time_hash="a", time_min=0, time_max=7),
+        _fp(time_size=10, time_hash="b", time_min=8, time_max=17),
+    ]
+    fps[1]["dims"]["lat"] = 6
+    r = check_cubability(fps)
+    assert r.verdict is CubabilityVerdict.INCONCLUSIVE
+    assert r.remedy_tier is None
+
+
+def test_kinds_checked_leaves_out_the_checks_that_need_a_concat_dim():
+    r = check_cubability([_fp(), _fp()])  # identical: no concat dim
+    assert DifferenceKind.CHUNK_SHAPE_DIFFERS in r.kinds_checked
+    assert DifferenceKind.INTERIOR_PARTIAL_CHUNK not in r.kinds_checked
+    assert DifferenceKind.DIM_SIZE_DIFFERS not in r.kinds_checked
+
+
+def test_kinds_checked_includes_the_concat_checks_when_a_concat_dim_is_found():
+    r = check_cubability(_pair())
+    assert DifferenceKind.INTERIOR_PARTIAL_CHUNK in r.kinds_checked
+    assert DifferenceKind.CONCAT_COORD_OVERLAPS in r.kinds_checked
+
+
+def test_kinds_checked_leaves_out_attributes_the_fingerprints_do_not_record():
+    r = check_cubability(_pair())  # _fp() has no decode_attrs
+    assert DifferenceKind.TIME_ENCODING_DIFFERS not in r.kinds_checked
+    assert DifferenceKind.FILL_VALUE_DIFFERS not in r.kinds_checked
+    fps = _pair()
+    for fp in fps:
+        for entry in [*fp["data_vars"].values(), *fp["coords"].values()]:
+            entry["decode_attrs"] = {}
+        fp["data_vars"]["temp"]["storage_fill_value"] = None
+    r = check_cubability(fps)
+    assert DifferenceKind.TIME_ENCODING_DIFFERS in r.kinds_checked
+    assert DifferenceKind.FILL_VALUE_DIFFERS in r.kinds_checked
+
+
+def test_dimension_of_a_variable_only_some_granules_carry_is_ignored():
+    fps = _pair()
+    fps[1]["data_vars"]["time_bnds"] = {
+        "dtype": "float64",
+        "dims": ["time", "nv"],
+        "chunks": [1, 2],
+        "fill_value": None,
+        "codecs": [],
+    }
+    fps[1]["dims"]["nv"] = 2
+    r = check_cubability(fps)
+    assert r.concat_dim == "time"
+    assert _kinds(r) == [DifferenceKind.VARIABLES_DIFFER]
+    assert r.remedy_tier is RemedyTier.BUILD_OPTION
+
+
+def test_chunks_are_not_compared_by_position_when_the_dims_differ():
+    fps = _pair()
+    fps[1]["data_vars"]["temp"]["dims"] = ["time", "lon", "lat"]
+    fps[1]["data_vars"]["temp"]["chunks"] = [1, 10, 5]
+    assert _kinds(check_cubability(fps)) == [DifferenceKind.DIMS_DIFFER]
+
+
+def test_partial_chunk_is_reported_alongside_a_chunk_length_change():
+    fps = _pair()  # 10 steps each
+    fps[0]["data_vars"]["temp"]["chunks"] = [4, 5, 10]
+    fps[1]["data_vars"]["temp"]["chunks"] = [3, 5, 10]
+    assert _kinds(check_cubability(fps)) == [
+        DifferenceKind.CHUNK_SHAPE_DIFFERS,
+        DifferenceKind.INTERIOR_PARTIAL_CHUNK,
+    ]
+
+
+@pytest.mark.parametrize("calendar", [None, "gregorian", "Standard"])
+def test_calendars_that_mean_standard_are_not_a_difference(calendar):
+    fps = _pair()
+    fps[0]["coords"]["time"]["decode_attrs"] = {
+        "units": "days since 2000-01-01",
+        "calendar": "standard",
+    }
+    second = {"units": "days since 2000-01-01"}
+    if calendar is not None:
+        second["calendar"] = calendar
+    fps[1]["coords"]["time"]["decode_attrs"] = second
+    assert check_cubability(fps).differences == []
+
+
+def test_units_absent_from_some_granules_are_not_a_units_difference():
+    fps = _pair()
+    fps[0]["data_vars"]["temp"]["decode_attrs"] = {"units": "K"}
+    fps[1]["data_vars"]["temp"]["decode_attrs"] = {}
+    assert check_cubability(fps).differences == []
+
+
+def test_empty_fingerprints_are_skipped():
+    r = check_cubability([_fp(), {}])
+    assert r.verdict is CubabilityVerdict.INCONCLUSIVE
+    assert "fewer than 2" in r.reason
+
+
+def test_chunks_named_by_dimension_are_fingerprinted_as_lengths():
+    import numpy as np
+    import xarray as xr
+
+    from vzc.pipeline._cubability import extract_fingerprint
+
+    ds = xr.Dataset({"temp": (("time", "lat"), np.zeros((4, 3)))})
+    ds["temp"].encoding["preferred_chunks"] = {"time": 2, "lat": 3}
+    assert extract_fingerprint(ds)["data_vars"]["temp"]["chunks"] == [2, 3]

@@ -9,14 +9,14 @@ criterion.
 
 Each collection gets one label:
 
-- ``AGREE``: every criterion both sides measured came out the same, and the
-  scores' deciding criteria are all ones this survey measured.
+- ``AGREE``: every criterion the scores have a reading for was measured here
+  too and came out the same.
 - ``DISAGREE``: at least one criterion both sides measured came out
   differently. The cause is a bug on one side, a different VirtualiZarr
   version, or a different sample of granules; the notes say which criterion.
-- ``BLIND_SPOT``: nothing disagreed, but the scores' grade rests on a
-  criterion this survey does not measure, or did not reach for this
-  collection.
+- ``BLIND_SPOT``: nothing disagreed, but the scores have a reading this
+  survey lacks: a criterion it does not measure, or a check it could not run
+  for this collection (no concat dimension found, cubability not reached).
 - ``NOT_COMPARABLE``: the collection is not in the survey run, or no criterion
   was measured by both.
 
@@ -83,9 +83,13 @@ _CRITERIA: tuple[_Criterion, ...] = (
     _Criterion(
         "concat_ok",
         "H3",
-        "interior partial chunk",
+        "concatenation",
         frozenset({"no"}),
-        frozenset({DifferenceKind.INTERIOR_PARTIAL_CHUNK}),
+        # The scores file two findings here: a short chunk inside the joined
+        # array, and granules whose extents differ on two or more axes.
+        frozenset(
+            {DifferenceKind.INTERIOR_PARTIAL_CHUNK, DifferenceKind.DIM_SIZE_DIFFERS}
+        ),
     ),
     _Criterion(
         "dtype_stable",
@@ -168,40 +172,47 @@ def _compare_one(
         if dataset_note:
             disagreements.append(dataset_note)
 
-    granules_compared = cube.remedy_tier is not None
-    if granules_compared:
-        kinds = {d.kind for d in cube.differences}
-        matched: set[DifferenceKind] = set()
-        for criterion in _CRITERIA:
-            measured_ids.add(criterion.criterion_id)
-            matched |= criterion.kinds
-            value = score.get(criterion.column, "")
-            if value == "yes":
-                scores_flag = False
-            elif value in criterion.flagged:
-                scores_flag = True
-            else:
-                continue  # the scores have no definite reading
-            n_compared += 1
-            found = sorted(k.value for k in kinds & criterion.kinds)
-            label = f"{criterion.name} ({criterion.criterion_id})"
-            if scores_flag and not found:
-                disagreements.append(
-                    f"{label}: scores find a difference, survey finds none"
-                )
-            elif found and not scores_flag:
-                disagreements.append(
-                    f"{label}: survey finds {', '.join(found)}, scores say stable"
-                )
-        survey_only = sorted(k.value for k in kinds - matched)
-        if survey_only:
-            other_notes.append(
-                "survey only (no matching column in the scores): "
-                + ", ".join(survey_only)
+    # A criterion counts as measured only if the survey looked for every kind
+    # it maps to: the checks that need a concat dimension, and the attribute
+    # checks on older fingerprints, may not have run.
+    kinds = {d.kind for d in cube.differences}
+    matched: set[DifferenceKind] = set()
+    unchecked: list[str] = []
+    for criterion in _CRITERIA:
+        matched |= criterion.kinds
+        value = score.get(criterion.column, "")
+        if value == "yes":
+            scores_flag = False
+        elif value in criterion.flagged:
+            scores_flag = True
+        else:
+            scores_flag = None  # the scores have no definite reading
+        if not criterion.kinds <= cube.kinds_checked:
+            if scores_flag is not None:
+                unchecked.append(criterion.criterion_id)
+            continue
+        measured_ids.add(criterion.criterion_id)
+        if scores_flag is None:
+            continue
+        n_compared += 1
+        found = sorted(k.value for k in kinds & criterion.kinds)
+        label = f"{criterion.name} ({criterion.criterion_id})"
+        if scores_flag and not found:
+            disagreements.append(
+                f"{label}: scores find a difference, survey finds none"
             )
+        elif found and not scores_flag:
+            disagreements.append(
+                f"{label}: survey finds {', '.join(found)}, scores say stable"
+            )
+    survey_only = sorted(k.value for k in kinds - matched)
+    if survey_only:
+        other_notes.append(
+            "survey only (no matching column in the scores): " + ", ".join(survey_only)
+        )
 
     deciding = set(_CRITERION_ID.findall(score.get("blocker", "")))
-    unmeasured = sorted(deciding - measured_ids)
+    unmeasured = sorted((deciding - measured_ids) | set(unchecked))
 
     if disagreements:
         label = Label.DISAGREE
@@ -210,8 +221,10 @@ def _compare_one(
         other_notes.insert(0, "no criterion was measured by both")
     elif unmeasured:
         label = Label.BLIND_SPOT
-        why = f"scores' deciding criteria not measured here: {', '.join(unmeasured)}"
-        if not granules_compared:
+        why = f"scores' criteria not measured here: {', '.join(unmeasured)}"
+        if unchecked and cube.kinds_checked:
+            why += " (no concat dimension found, or attributes not recorded)"
+        elif unchecked:
             why += f" (cubability {cube.verdict.value})"
         other_notes.insert(0, why)
     else:
@@ -290,7 +303,7 @@ def render_comparison(
     """Render the comparison as Markdown: label counts, then one row each."""
     lines = ["# Survey compared with EarthDataVirtualizabilityScore\n"]
     lines.append(
-        "One row per surveyed collection that the scores also grade. The two "
+        "One row per collection the scores grade (one per version surveyed). The two "
         "sides sample granules independently and may run different "
         "VirtualiZarr versions"
         + (f" (this survey ran {virtualizarr_version})" if virtualizarr_version else "")

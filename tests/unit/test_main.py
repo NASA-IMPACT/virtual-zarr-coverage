@@ -615,7 +615,8 @@ def test_compare_writes_to_out_path(tmp_path: Path, monkeypatch) -> None:
     )
 
     assert result.exit_code == 0, result.output
-    assert "| AGREE | 1 |" in out.read_text()
+    # One granule: parse and open agree, the cross-granule columns go unchecked.
+    assert "| BLIND_SPOT | 1 |" in out.read_text()
 
 
 def test_compare_rejects_a_csv_without_the_scores_columns(

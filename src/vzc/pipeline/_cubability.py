@@ -207,9 +207,18 @@ class CubabilityResult:
     example, when the concat dim was identified but the coord ranges overlap).
 
     `differences` lists every disagreement found between the granules, and
-    `remedy_tier` is the tier of the hardest one. `remedy_tier` is `None` when
-    the granules were not compared (fewer than two fingerprints, or the
-    collection never reached this phase).
+    `remedy_tier` is the tier of the hardest one. `kinds_checked` names the
+    kinds that were looked for: the checks that need a concat dimension are
+    left out when none was found, and the attribute checks when the
+    fingerprints do not record attributes. A kind missing from it was not
+    ruled out.
+
+    `remedy_tier` is `None` when the granules were not compared (fewer than
+    two fingerprints, or the collection never reached this phase), and when
+    no concat dimension was found and nothing differed: `NO_DIFFERENCE` is
+    only claimed once every structural check has run. With no concat
+    dimension and some differences, it is the hardest one found, a lower
+    bound.
     """
 
     verdict: CubabilityVerdict
@@ -217,6 +226,7 @@ class CubabilityResult:
     concat_dim: str | None = None
     differences: list[Difference] = field(default_factory=list)
     remedy_tier: RemedyTier | None = None
+    kinds_checked: frozenset[DifferenceKind] = frozenset()
 
 
 # Attributes a CF decoder reads. A difference in any of them changes the
@@ -265,7 +275,10 @@ def extract_fingerprint(ds: xr.Dataset) -> Fingerprint:
         return str(np.dtype(x.dtype)) if hasattr(x, "dtype") else str(type(x))
 
     def _zarr_metadata(var: Any) -> Any:
-        return getattr(getattr(var, "data", None), "metadata", None)
+        # ``var.data`` would load a lazily indexed variable; the array object
+        # xarray holds is enough to tell a ManifestArray from anything else.
+        variable = getattr(var, "variable", var)
+        return getattr(getattr(variable, "_data", None), "metadata", None)
 
     def _codecs(var: Any) -> list[str]:
         enc = getattr(var, "encoding", {}) or {}
@@ -289,7 +302,14 @@ def extract_fingerprint(ds: xr.Dataset) -> Fingerprint:
         # represent it. Fall through to shape so cross-granule compatibility
         # can compare chunk-vs-chunk instead of treating absence as no signal.
         enc = getattr(var, "encoding", {}) or {}
-        ch = enc.get("chunks") or enc.get("preferred_chunks")
+        ch = enc.get("chunks")
+        preferred = enc.get("preferred_chunks")
+        if not ch and isinstance(preferred, dict):
+            # Keyed by dimension name; a dimension it omits is one chunk.
+            ch = tuple(
+                int(preferred.get(d, size)) for d, size in zip(var.dims, var.shape)
+            )
+        ch = ch or None
         if ch is None and hasattr(var, "chunks") and var.chunks is not None:
             # dask reports one tuple of chunk lengths per dimension; a
             # ManifestArray reports one length per dimension.
@@ -413,6 +433,22 @@ def _as_float(s: str | None, default: float) -> float | str:
         return s
 
 
+def _calendar(name: str | None) -> str:
+    """CF's default calendar is ``standard``, which ``gregorian`` also names."""
+    lowered = (name or "standard").lower()
+    return "standard" if lowered == "gregorian" else lowered
+
+
+def _attributes_recorded(fps: list[Fingerprint], key: str) -> bool:
+    """True when every data variable and coordinate entry carries `key`."""
+    entries = [
+        e for fp in fps for e in [*fp["data_vars"].values(), *fp["coords"].values()]
+    ]
+    if key == "storage_fill_value":
+        entries = [e for fp in fps for e in fp["data_vars"].values()]
+    return bool(entries) and all(key in e for e in entries)
+
+
 def _attribute_differences(name: str, entries: list[Any]) -> list[Difference]:
     """Differences in what a decoder would do with one variable's bytes.
 
@@ -423,9 +459,10 @@ def _attribute_differences(name: str, entries: list[Any]) -> list[Difference]:
     out: list[Difference] = []
     if all("decode_attrs" in e for e in entries):
         attrs = [e["decode_attrs"] for e in entries]
-        units = {a.get("units") for a in attrs}
-        calendars = {a.get("calendar") for a in attrs}
-        is_time = any(" since " in u for u in units if u)
+        # A granule that states no units makes no claim to compare.
+        units = {a["units"] for a in attrs if a.get("units")}
+        calendars = {_calendar(a.get("calendar")) for a in attrs}
+        is_time = any(" since " in u for u in units)
         if is_time and (len(units) > 1 or len(calendars) > 1):
             parts = []
             if len(units) > 1:
@@ -537,7 +574,9 @@ def _coord_attribute_differences(fps: list[Fingerprint]) -> list[Difference]:
 def _detect_concat_dim(
     fps: list[Fingerprint],
 ) -> tuple[CubabilityVerdict, str, str | None]:
-    all_dims = set().union(*(fp["dims"].keys() for fp in fps))
+    # A dimension some granules lack belongs to a variable they lack, which
+    # VARIABLES_DIFFER already reports; it says nothing about the concat dim.
+    all_dims = _in_every([set(fp["dims"]) for fp in fps])
     # Dims whose size varies are primary candidates for the concat dim.
     # Dims whose coord hash varies (but size is constant) are secondary: they
     # are only considered if no size-varying dim exists.
@@ -580,7 +619,7 @@ def _non_concat_dim_size_differences(
     fps: list[Fingerprint], concat_dim: str
 ) -> list[Difference]:
     out: list[Difference] = []
-    all_dims = set().union(*(fp["dims"].keys() for fp in fps)) - {concat_dim}
+    all_dims = _in_every([set(fp["dims"]) for fp in fps]) - {concat_dim}
     for d in sorted(all_dims):
         sizes = {fp["dims"].get(d) for fp in fps}
         if len(sizes) > 1:
@@ -629,6 +668,8 @@ def _chunk_shape_differences(
     out: list[Difference] = []
     for name in _shared_data_vars(fps):
         dims = fps[0]["data_vars"][name]["dims"]
+        if len({tuple(fp["data_vars"][name]["dims"]) for fp in fps}) > 1:
+            continue  # reported as DIMS_DIFFER; positions do not line up
         chunks_lists = [fp["data_vars"][name]["chunks"] for fp in fps]
         parts: list[str] = []
         for i, d in enumerate(dims):
@@ -685,15 +726,15 @@ def _interior_partial_chunk_differences(
         axis = dims.index(concat_dim)
         if any(axis >= len(e["chunks"]) for e in entries):
             continue
-        if len({e["chunks"][axis] for e in entries}) > 1:
-            continue  # reported as CHUNK_SHAPE_DIFFERS
-        chunk = entries[0]["chunks"][axis]
-        if not chunk:
+        # Each granule is held to its own chunk length, so this still reports
+        # when the chunk length also changes between granules.
+        chunk_lengths = [e["chunks"][axis] for e in entries]
+        if not all(isinstance(c, int) and c > 0 for c in chunk_lengths):
             continue
         partial = [
             (k, fp["dims"].get(concat_dim))
             for k, fp in enumerate(fps)
-            if (fp["dims"].get(concat_dim) or 0) % chunk
+            if (fp["dims"].get(concat_dim) or 0) % chunk_lengths[k]
         ]
         if latest is not None:
             partial = [(k, size) for k, size in partial if k != latest]
@@ -706,7 +747,8 @@ def _interior_partial_chunk_differences(
                     DifferenceKind.INTERIOR_PARTIAL_CHUNK,
                     name,
                     f"variable {name}: granule length {sizes} along {concat_dim} "
-                    f"is not a multiple of chunk length {chunk}",
+                    f"is not a multiple of chunk length "
+                    f"{sorted(set(chunk_lengths))}",
                 )
             )
     return out
@@ -774,7 +816,7 @@ def check_cubability(fingerprints: list[Fingerprint]) -> CubabilityResult:
     `INCOMPATIBLE` when any difference would stop a combine with released
     tools; `reason` is the first of those.
     """
-    fps = [fp for fp in fingerprints if fp is not None]
+    fps = [fp for fp in fingerprints if fp]
     if len(fps) < 2:
         return CubabilityResult(
             CubabilityVerdict.INCONCLUSIVE, reason="fewer than 2 fingerprints"
@@ -794,6 +836,29 @@ def check_cubability(fingerprints: list[Fingerprint]) -> CubabilityResult:
         differences += _interior_partial_chunk_differences(fps, concat_dim)
         differences += _concat_coord_overlap_differences(fps, concat_dim)
 
+    checked = {
+        DifferenceKind.VARIABLES_DIFFER,
+        DifferenceKind.DTYPE_DIFFERS,
+        DifferenceKind.DIMS_DIFFER,
+        DifferenceKind.CODECS_DIFFER,
+        DifferenceKind.CHUNK_SHAPE_DIFFERS,
+    }
+    if _attributes_recorded(fps, "decode_attrs"):
+        checked |= {
+            DifferenceKind.TIME_ENCODING_DIFFERS,
+            DifferenceKind.UNITS_DIFFER,
+            DifferenceKind.PACKING_DIFFERS,
+        }
+    if _attributes_recorded(fps, "storage_fill_value"):
+        checked.add(DifferenceKind.FILL_VALUE_DIFFERS)
+    if concat_dim is not None:
+        checked |= {
+            DifferenceKind.DIM_SIZE_DIFFERS,
+            DifferenceKind.COORD_VALUES_DIFFER,
+            DifferenceKind.INTERIOR_PARTIAL_CHUNK,
+            DifferenceKind.CONCAT_COORD_OVERLAPS,
+        }
+
     blocking = [d for d in differences if not d.silent]
     if blocking:
         verdict, reason = CubabilityVerdict.INCOMPATIBLE, blocking[0].detail
@@ -807,5 +872,8 @@ def check_cubability(fingerprints: list[Fingerprint]) -> CubabilityResult:
         reason,
         concat_dim,
         differences=differences,
-        remedy_tier=hardest_tier(differences),
+        remedy_tier=(
+            hardest_tier(differences) if differences or concat_dim is not None else None
+        ),
+        kinds_checked=frozenset(checked),
     )

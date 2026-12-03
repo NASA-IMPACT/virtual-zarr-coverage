@@ -81,12 +81,12 @@ It reads `output/state.json` and `output/results/`, as `render` does, and gives 
 
 | Label | Meaning |
 |---|---|
-| `AGREE` | Every criterion both sides measured came out the same, and the scores' deciding criteria are all ones this survey measures. |
+| `AGREE` | Every criterion the scores have a reading for was measured here too and came out the same. |
 | `DISAGREE` | At least one criterion both sides measured came out differently; the notes name it. |
-| `BLIND_SPOT` | Nothing disagreed, but the scores' grade rests on a criterion this survey does not measure (grid, time dimension, metadata locality, chunk size) or did not reach for this collection (for example cubability `EXCLUDED_BY_POLICY`). |
+| `BLIND_SPOT` | Nothing disagreed, but the scores have a reading this survey lacks: a criterion it does not measure (grid, time dimension, metadata locality, chunk size), or a check it could not run for this collection (no concat dimension found, fewer than two granules, cubability `EXCLUDED_BY_POLICY`). |
 | `NOT_COMPARABLE` | The collection is not in the survey run, or no criterion was measured by both. |
 
-The criteria compared are parsing, opening as an `xarray.Dataset`, and the cross-granule ones: chunk shape, interior partial chunks, data type, codec chain, variable set and CF attributes. Differences this survey reports that the scores have no column for (such as the stored fill value) are listed in the notes and do not change the label.
+The criteria compared are parsing, opening as an `xarray.Dataset`, and the cross-granule ones: chunk shape, concatenation (interior partial chunks, extents that differ off the concat axis), data type, codec chain, variable set and CF attributes. Differences this survey reports that the scores have no column for (such as the stored fill value) are listed in the notes and do not change the label.
 
 The two sides sample granules independently and may pin different VirtualiZarr versions, so a `DISAGREE` row is a lead to follow up — a bug on one side, version skew, or a difference only one sample happened to straddle — not a verdict on either.
 

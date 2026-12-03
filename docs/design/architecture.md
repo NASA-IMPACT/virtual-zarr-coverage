@@ -192,12 +192,15 @@ For each eligible collection, `check_cubability(fingerprints)` runs every check 
 
 1. Variable name sets match across granules. Checks 2 and 3 then run on the variables every granule carries.
 2. Per-variable dtype / dims / codecs match.
-3. Per-variable and per-coordinate attributes a CF decoder reads match: `units` and `calendar`, `scale_factor`, `add_offset`, `_FillValue`, `missing_value`, and the stored array's fill value. An absent `scale_factor` equals 1 and an absent `add_offset` equals 0.
-4. A concat dimension can be unambiguously identified (preferring a size-varying dim; falling back to a dim with differing coord value hashes). A coordinate that some granules lack is compared only among the granules that have it.
+3. Per-variable and per-coordinate attributes a CF decoder reads match: `units` and `calendar`, `scale_factor`, `add_offset`, `_FillValue`, `missing_value`, and the stored array's fill value. An absent `scale_factor` equals 1, an absent `add_offset` equals 0, an absent or `gregorian` calendar equals `standard`, and a granule that states no `units` is left out of the units comparison.
+4. A concat dimension can be unambiguously identified (preferring a size-varying dim; falling back to a dim with differing coord value hashes). A coordinate that some granules lack is compared only among the granules that have it, and a dimension that some granules lack is ignored.
+
+Checks 5, 6, 8 and 9 need the concat dimension and are skipped when check 4 finds none.
+
 5. All non-concat dim sizes match.
 6. All non-concat coord value hashes match.
 7. Per-variable chunk shapes match on every axis, the concat axis included.
-8. No granule other than the latest sampled one has a length along the concat axis that is not a multiple of its chunk length.
+8. No granule other than the latest sampled one has a length along the concat axis that is not a multiple of its chunk length. Where the sample's order along the axis is unknown, a single such granule is excused instead.
 9. Concat-dim coord ranges are monotonic and non-overlapping across granules.
 
 Verdicts: `FEASIBLE`, `INCOMPATIBLE`, `INCONCLUSIVE` (e.g. ambiguous concat dim, all granules identical), `NOT_ATTEMPTED` (Phase 4 didn't fully pass), `EXCLUDED_BY_POLICY` (processing level below `CUBE_MIN_RANK`).
@@ -219,7 +222,9 @@ Each kind sits in a **remedy tier** (`RemedyTier`), and a collection's tier is t
 
 The tier of a kind is a judgment recorded in one table (`_KIND_INFO` in `pipeline/_cubability.py`), with a sentence of reasoning per kind in `DIFFERENCE_REMEDIES`; the report prints both. Moving a kind to another tier as tools change is a one-line edit plus its test.
 
-The tier is `None` when the granules were not compared (fewer than two fingerprints, or the collection never reached this phase). A tier is a statement about the granules sampled: `NO_DIFFERENCE` means no difference appeared in the sample, not that the record has none.
+The result also carries `kinds_checked`, the kinds that were looked for. The checks that need a concat dimension are left out of it when none was found, and the attribute checks when the fingerprints predate attribute capture. A kind missing from it was not ruled out; `compare` uses it so that a check that did not run is never counted as "found nothing".
+
+The tier is `None` when the granules were not compared (fewer than two fingerprints, or the collection never reached this phase), and when no concat dimension was found and nothing differed, since `NO_DIFFERENCE` is only claimed once every structural check has run. With no concat dimension and some differences, the tier is the hardest one found, which is a lower bound. A tier is a statement about the granules sampled: `NO_DIFFERENCE` means no difference appeared in the sample, not that the record has none.
 
 ### Per-granule result record
 

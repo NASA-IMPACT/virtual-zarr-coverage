@@ -307,3 +307,27 @@ def test_summary_written_before_differences_existed_still_loads(tmp_path: Path) 
     assert loaded.verdict is CubabilityVerdict.FEASIBLE
     assert loaded.differences == []
     assert loaded.remedy_tier is None
+
+
+def test_kinds_checked_survives_a_roundtrip(tmp_path: Path) -> None:
+    from vzc.pipeline._cubability import DifferenceKind
+
+    checked = frozenset(
+        {DifferenceKind.CODECS_DIFFER, DifferenceKind.CHUNK_SHAPE_DIFFERS}
+    )
+    p = tmp_path / "summary.json"
+    dump_summary(
+        p,
+        verdicts=[_make_verdict("C1")],
+        parse_taxonomy={},
+        dataset_taxonomy={},
+        datatree_taxonomy={},
+        cubability_results={
+            "C1": CubabilityResult(CubabilityVerdict.FEASIBLE, kinds_checked=checked)
+        },
+        other_parse_errors=[],
+        other_dataset_errors=[],
+        other_datatree_errors=[],
+        survey_tool_version="1.2.3",
+    )
+    assert load_summary(p).cubability_results["C1"].kinds_checked == checked

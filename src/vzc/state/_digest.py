@@ -60,6 +60,7 @@ def dump_summary(
             "reason": r.reason,
             "concat_dim": r.concat_dim,
             "remedy_tier": r.remedy_tier.value if r.remedy_tier else None,
+            "kinds_checked": sorted(k.value for k in r.kinds_checked),
             "differences": [
                 {"kind": d.kind.value, "subject": d.subject, "detail": d.detail}
                 for d in r.differences
@@ -156,6 +157,9 @@ def load_summary(path: Path | str) -> LoadedSummary:
             ],
             remedy_tier=(
                 RemedyTier(info["remedy_tier"]) if info.get("remedy_tier") else None
+            ),
+            kinds_checked=frozenset(
+                DifferenceKind(k) for k in info.get("kinds_checked", [])
             ),
         )
         for cid, info in data["cubability_results"].items()

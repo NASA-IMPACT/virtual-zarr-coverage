@@ -177,3 +177,10 @@ def test_matching_granules_have_no_differences(tmp_path: Path):
     assert result.verdict is CubabilityVerdict.FEASIBLE
     assert result.differences == []
     assert result.remedy_tier is RemedyTier.NO_DIFFERENCE
+
+
+def test_fingerprinting_does_not_load_a_lazily_opened_data_variable(tmp_path: Path):
+    path = _write_granule(tmp_path / "a.nc")
+    with xr.open_dataset(path, engine="h5netcdf") as ds:
+        extract_fingerprint(ds)
+        assert not ds["temp"].variable._in_memory
