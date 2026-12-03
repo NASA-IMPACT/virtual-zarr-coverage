@@ -69,6 +69,27 @@ short-names: 4 rows (2 resolved, 1 ambiguous, 1 unmatched)
 
 When a row matches several collections (typically several versions of a short name given without a version), all of them are kept: each version is its own CMR collection and is surveyed separately, as in the other modes. Add a `version` to the row to pin one.
 
+#### Comparing with that assessment: `compare`
+
+Once the listed collections have been sampled and attempted, `compare` lines the run up against EarthDataVirtualizabilityScore's `results/virtualizability.csv`, criterion by criterion:
+
+```bash
+uv run vzc compare --scores ../EarthDataVirtualizabilityScore/results/virtualizability.csv --out output/comparison.md
+```
+
+It reads `output/state.json` and `output/results/`, as `render` does, and gives each collection one label:
+
+| Label | Meaning |
+|---|---|
+| `AGREE` | Every criterion both sides measured came out the same, and the scores' deciding criteria are all ones this survey measures. |
+| `DISAGREE` | At least one criterion both sides measured came out differently; the notes name it. |
+| `BLIND_SPOT` | Nothing disagreed, but the scores' grade rests on a criterion this survey does not measure (grid, time dimension, metadata locality, chunk size) or did not reach for this collection (for example cubability `EXCLUDED_BY_POLICY`). |
+| `NOT_COMPARABLE` | The collection is not in the survey run, or no criterion was measured by both. |
+
+The criteria compared are parsing, opening as an `xarray.Dataset`, and the cross-granule ones: chunk shape, interior partial chunks, data type, codec chain, variable set and CF attributes. Differences this survey reports that the scores have no column for (such as the stored fill value) are listed in the notes and do not change the label.
+
+The two sides sample granules independently and may pin different VirtualiZarr versions, so a `DISAGREE` row is a lead to follow up — a bug on one side, version skew, or a difference only one sample happened to straddle — not a verdict on either.
+
 ### Granule depth: `--n-bins`
 
 `--n-bins N` samples N granules per collection, stratified evenly across positional offsets in CMR's `revision_date` ordering. Default is 5. Use 2 for fast iteration; raise it to surface flakiness or long-tail per-granule heterogeneity (which shows up as `partial_pass` verdicts).

@@ -534,3 +534,102 @@ def test_attempt_no_cache_only_flag_anymore() -> None:
     runner = CliRunner()
     result = runner.invoke(cli, ["attempt", "--cache-only"])
     assert result.exit_code != 0
+
+
+# ---------------------------------------------------------------------------
+# compare
+# ---------------------------------------------------------------------------
+
+
+def _write_scores_csv(path: Path, *rows: dict[str, str]) -> Path:
+    import csv
+
+    fields = [
+        "grade",
+        "short_name",
+        "blocker",
+        "parses",
+        "xarray_opens",
+        "chunk_shape_stable",
+        "concat_ok",
+        "dtype_stable",
+        "codec_stable",
+        "vars_shared",
+        "cf_stable",
+    ]
+    with path.open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({**dict.fromkeys(fields, "yes"), **row})
+    return path
+
+
+def test_compare_labels_a_surveyed_collection(tmp_path: Path, monkeypatch) -> None:
+    """The survey fails to parse a collection the scores parsed: DISAGREE."""
+    from vzc.__main__ import cli
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "output").mkdir()
+    _seed_state(
+        tmp_path / "output" / "state.json",
+        collections=[make_collection("C-LIVE", short_name="PRODUCT")],
+    )
+    _write_attempt_shard_for_collection(
+        tmp_path / "output" / "results", collection_concept_id="C-LIVE", success=False
+    )
+    scores = _write_scores_csv(
+        tmp_path / "virtualizability.csv",
+        {"grade": "A", "short_name": "PRODUCT", "blocker": "no blocker"},
+        {"grade": "B", "short_name": "ELSEWHERE", "blocker": "T: no time dimension"},
+    )
+
+    result = CliRunner().invoke(cli, ["compare", "--scores", str(scores)])
+
+    assert result.exit_code == 0, result.output
+    assert "| DISAGREE | 1 |" in result.output
+    assert "| NOT_COMPARABLE | 1 |" in result.output
+    assert "| PRODUCT | C-LIVE | A |" in result.output
+
+
+def test_compare_writes_to_out_path(tmp_path: Path, monkeypatch) -> None:
+    from vzc.__main__ import cli
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "output").mkdir()
+    _seed_state(
+        tmp_path / "output" / "state.json",
+        collections=[make_collection("C-LIVE", short_name="PRODUCT")],
+    )
+    _write_attempt_shard_for_collection(
+        tmp_path / "output" / "results", collection_concept_id="C-LIVE", success=True
+    )
+    scores = _write_scores_csv(
+        tmp_path / "virtualizability.csv",
+        {"grade": "A", "short_name": "PRODUCT", "blocker": "no blocker"},
+    )
+    out = tmp_path / "comparison.md"
+
+    result = CliRunner().invoke(
+        cli, ["compare", "--scores", str(scores), "--out", str(out)]
+    )
+
+    assert result.exit_code == 0, result.output
+    assert "| AGREE | 1 |" in out.read_text()
+
+
+def test_compare_rejects_a_csv_without_the_scores_columns(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from vzc.__main__ import cli
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "output").mkdir()
+    _seed_state(tmp_path / "output" / "state.json")
+    bad = tmp_path / "inventory.csv"
+    bad.write_text("sensor,short_name,version\nx,PRODUCT,1\n")
+
+    result = CliRunner().invoke(cli, ["compare", "--scores", str(bad)])
+
+    assert result.exit_code != 0
+    assert "virtualizability.csv" in result.output
