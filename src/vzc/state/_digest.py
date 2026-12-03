@@ -17,7 +17,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import cast
 
-from vzc.pipeline._cubability import CubabilityResult, CubabilityVerdict
+from vzc.pipeline._cubability import (
+    CubabilityResult,
+    CubabilityVerdict,
+    Difference,
+    DifferenceKind,
+    RemedyTier,
+)
 from vzc.core.types import VerdictRow
 
 SCHEMA_VERSION = 8
@@ -53,6 +59,11 @@ def dump_summary(
             "verdict": r.verdict.value,
             "reason": r.reason,
             "concat_dim": r.concat_dim,
+            "remedy_tier": r.remedy_tier.value if r.remedy_tier else None,
+            "differences": [
+                {"kind": d.kind.value, "subject": d.subject, "detail": d.detail}
+                for d in r.differences
+            ],
         }
         for cid, r in cubability_results.items()
     }
@@ -139,6 +150,13 @@ def load_summary(path: Path | str) -> LoadedSummary:
             verdict=CubabilityVerdict(info["verdict"]),
             reason=info["reason"],
             concat_dim=info.get("concat_dim"),
+            differences=[
+                Difference(DifferenceKind(d["kind"]), d["subject"], d["detail"])
+                for d in info.get("differences", [])
+            ],
+            remedy_tier=(
+                RemedyTier(info["remedy_tier"]) if info.get("remedy_tier") else None
+            ),
         )
         for cid, info in data["cubability_results"].items()
     }

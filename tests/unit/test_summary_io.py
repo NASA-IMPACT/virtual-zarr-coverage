@@ -239,3 +239,71 @@ def test_dump_creates_parent_dirs(tmp_path: Path) -> None:
         survey_tool_version="0.0.0",
     )
     assert p.exists()
+
+
+def test_differences_and_remedy_tier_survive_a_roundtrip(tmp_path: Path) -> None:
+    from vzc.pipeline._cubability import Difference, DifferenceKind, RemedyTier
+
+    difference = Difference(
+        kind=DifferenceKind.TIME_ENCODING_DIFFERS,
+        subject="time",
+        detail="time is encoded with different units ['a', 'b']",
+    )
+    cube_results = {
+        "C1": CubabilityResult(
+            verdict=CubabilityVerdict.FEASIBLE,
+            concat_dim="time",
+            differences=[difference],
+            remedy_tier=RemedyTier.BUILD_OPTION,
+        ),
+        "C2": CubabilityResult(verdict=CubabilityVerdict.NOT_ATTEMPTED),
+    }
+    p = tmp_path / "summary.json"
+    dump_summary(
+        p,
+        verdicts=[_make_verdict("C1"), _make_verdict("C2")],
+        parse_taxonomy={},
+        dataset_taxonomy={},
+        datatree_taxonomy={},
+        cubability_results=cube_results,
+        other_parse_errors=[],
+        other_dataset_errors=[],
+        other_datatree_errors=[],
+        survey_tool_version="1.2.3",
+    )
+
+    loaded = load_summary(p).cubability_results
+
+    assert loaded["C1"].differences == [difference]
+    assert loaded["C1"].remedy_tier is RemedyTier.BUILD_OPTION
+    assert loaded["C2"].differences == []
+    assert loaded["C2"].remedy_tier is None
+
+
+def test_summary_written_before_differences_existed_still_loads(tmp_path: Path) -> None:
+    """Differences are an additive field: an older digest reads as 'not compared'."""
+    p = tmp_path / "summary.json"
+    dump_summary(
+        p,
+        verdicts=[_make_verdict("C1")],
+        parse_taxonomy={},
+        dataset_taxonomy={},
+        datatree_taxonomy={},
+        cubability_results={
+            "C1": CubabilityResult(CubabilityVerdict.FEASIBLE, concat_dim="time")
+        },
+        other_parse_errors=[],
+        other_dataset_errors=[],
+        other_datatree_errors=[],
+        survey_tool_version="1.2.3",
+    )
+    data = json.loads(p.read_text())
+    for info in data["cubability_results"].values():
+        del info["differences"], info["remedy_tier"]
+    p.write_text(json.dumps(data))
+
+    loaded = load_summary(p).cubability_results["C1"]
+
+    assert loaded.verdict is CubabilityVerdict.FEASIBLE
+    assert loaded.differences == []
+    assert loaded.remedy_tier is None

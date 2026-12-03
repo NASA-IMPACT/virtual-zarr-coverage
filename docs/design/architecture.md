@@ -188,17 +188,38 @@ Run at report time, not at attempt time. Gated on Phase 4a only — collections 
 
 Collections below `processing_level.CUBE_MIN_RANK` (L3 by default) are short-circuited to `EXCLUDED_BY_POLICY` before the check runs and are removed from the cubability denominator in the rolled-up tables. L2 swath/orbital products are not expected to combine into a single cube, so counting them as cubability failures would be misleading.
 
-For each eligible collection, `check_cubability(fingerprints)` runs a sequence of pass/fail checks:
+For each eligible collection, `check_cubability(fingerprints)` runs every check below and keeps every difference it finds, so the result lists all the ways the granules disagree and not only the first:
 
-1. Variable name sets match across granules.
+1. Variable name sets match across granules. Checks 2 and 3 then run on the variables every granule carries.
 2. Per-variable dtype / dims / codecs match.
-3. A concat dimension can be unambiguously identified (preferring a size-varying dim; falling back to a dim with differing coord value hashes).
-4. All non-concat dim sizes match.
-5. All non-concat coord value hashes match.
-6. Per-variable chunk sizes on non-concat axes match.
-7. Concat-dim coord ranges are monotonic and non-overlapping across granules.
+3. Per-variable and per-coordinate attributes a CF decoder reads match: `units` and `calendar`, `scale_factor`, `add_offset`, `_FillValue`, `missing_value`, and the stored array's fill value. An absent `scale_factor` equals 1 and an absent `add_offset` equals 0.
+4. A concat dimension can be unambiguously identified (preferring a size-varying dim; falling back to a dim with differing coord value hashes). A coordinate that some granules lack is compared only among the granules that have it.
+5. All non-concat dim sizes match.
+6. All non-concat coord value hashes match.
+7. Per-variable chunk shapes match on every axis, the concat axis included.
+8. No granule other than the latest sampled one has a length along the concat axis that is not a multiple of its chunk length.
+9. Concat-dim coord ranges are monotonic and non-overlapping across granules.
 
 Verdicts: `FEASIBLE`, `INCOMPATIBLE`, `INCONCLUSIVE` (e.g. ambiguous concat dim, all granules identical), `NOT_ATTEMPTED` (Phase 4 didn't fully pass), `EXCLUDED_BY_POLICY` (processing level below `CUBE_MIN_RANK`).
+
+#### Differences and remedy tiers
+
+The verdict answers one question: would combining these granules with released tools raise? Two things it cannot say are carried separately on the result.
+
+Each difference has a **kind** (`DifferenceKind`), the variable, coordinate or dimension it concerns, and the evidence in words. A kind is **silent** when a combine does not raise on it. Silent differences do not change the verdict, which is why a `FEASIBLE` collection can still list some: per-granule time units, differing packing attributes, differing units, differing stored fill values.
+
+Each kind sits in a **remedy tier** (`RemedyTier`), and a collection's tier is that of its hardest difference:
+
+| Tier | Meaning | Kinds |
+|---|---|---|
+| `NO_DIFFERENCE` | The sampled granules agree on everything compared. | — |
+| `BUILD_OPTION` | Released tools give a correct store if it is built a particular way. | `TIME_ENCODING_DIFFERS` (load the variable so each granule is decoded with its own units), `VARIABLES_DIFFER` (build over the shared variables) |
+| `PROTOTYPE` | Joined so far only with codecs and store features that are not in released Zarr, VirtualiZarr or Icechunk. | `CODECS_DIFFER`, `DTYPE_DIFFERS`, `CHUNK_SHAPE_DIFFERS`, `INTERIOR_PARTIAL_CHUNK`, `PACKING_DIFFERS`, `FILL_VALUE_DIFFERS` |
+| `NO_KNOWN_ROUTE` | No way to present the granules as one array without rewriting or reinterpreting the data is known to this survey. | `DIMS_DIFFER`, `DIM_SIZE_DIFFERS`, `COORD_VALUES_DIFFER`, `CONCAT_COORD_OVERLAPS`, `UNITS_DIFFER` |
+
+The tier of a kind is a judgment recorded in one table (`_KIND_INFO` in `pipeline/_cubability.py`), with a sentence of reasoning per kind in `DIFFERENCE_REMEDIES`; the report prints both. Moving a kind to another tier as tools change is a one-line edit plus its test.
+
+The tier is `None` when the granules were not compared (fewer than two fingerprints, or the collection never reached this phase). A tier is a statement about the granules sampled: `NO_DIFFERENCE` means no difference appeared in the sample, not that the record has none.
 
 ### Per-granule result record
 
@@ -326,10 +347,13 @@ A fresh parser instance per attempt (`dispatch_parser` always returns `X()`, nev
 On Phase 4 success, `cubability.extract_fingerprint(ds)` walks the resulting xarray `Dataset` metadata — no data values — and writes a JSON object with:
 
 - `dims: {name: size}`
-- `data_vars: {name: {dtype, dims, chunks, fill_value, codecs}}` where `codecs` is derived from `var.encoding.{compressor, filters, codecs}` (type names only).
-- `coords: {name: {dtype, dims, shape, values_hash, min, max}}` — coord values are hashed (`sha256(arr.tobytes())`) and reduced to sorted-endpoints so inter-granule compatibility can be checked without paying the round-trip cost.
+- `data_vars: {name: {dtype, dims, chunks, fill_value, codecs, decode_attrs, storage_fill_value}}`. A variable VirtualiZarr leaves virtual is backed by a `ManifestArray`: its `chunks`, `codecs` (type names only) and `storage_fill_value` come from the array's Zarr metadata. For other variables `chunks` and `codecs` come from `var.encoding`.
+- `coords: {name: {dtype, dims, shape, values_hash, min, max, decode_attrs}}` — coord values are hashed (`sha256(arr.tobytes())`) and reduced to sorted-endpoints so inter-granule compatibility can be checked without paying the round-trip cost.
+- `decode_attrs` holds the attributes a CF decoder reads (`units`, `calendar`, `scale_factor`, `add_offset`, `_FillValue`, `missing_value`) as strings. They are read from `var.attrs` and `var.encoding`, because a virtual variable still has them in `attrs` while a loaded, decoded one has had them moved to `encoding`.
 
-Reviewers should weigh in on whether this is a faithful enough summary for the cubability decisions that depend on it. In particular: chunk shape from `var.chunks[0]` per dim assumes uniform chunking; `codecs` by type name loses parameterization.
+`decode_attrs` and `storage_fill_value` are absent from fingerprints recorded before they were captured; the comparison then claims no attribute difference for that collection.
+
+Reviewers should weigh in on whether this is a faithful enough summary for the cubability decisions that depend on it. In particular: chunk shape per dim assumes uniform chunking; `codecs` by type name loses parameterization.
 
 ### What's not exercised
 
