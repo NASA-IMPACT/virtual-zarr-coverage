@@ -224,11 +224,12 @@ Every `attempt_one` call produces exactly one `AttemptResult`, serialized as one
 
 ### Discover modes
 
-`discover` has three mutually-exclusive modes:
+`discover` has four mutually-exclusive modes:
 
 - **Default:** `earthaccess.search_datasets(cloud_hosted=True, provider=<EOSDIS list>, count=limit)`. `limit=None` means all.
 - **`--top N`:** top-N collections across all EOSDIS providers, ranked by CMR's `usage_score`.
 - **`--top-per-provider N`:** top-N per provider, concatenated.
+- **`--short-names PATH`:** the explicit `(short_name, version)` list in a CSV. One `earthaccess.search_datasets(short_name=..., version=..., cloud_hosted=True, provider=<EOSDIS list>)` call per distinct row (`version` omitted when the row has none). Every match is kept; rows with zero or several matches are logged and reported in the summary instead of raising. `run_meta["sampling_mode"]` records `short-names=<file name>`.
 
 Popularity ranking (`popularity.py`) queries `POST https://cmr.earthdata.nasa.gov/search/collections.json` directly — not via `earthaccess` — because the Python wrapper doesn't expose `sort_key[]=-usage_score`. CMR caps any single page at 2000 rows and does not support paging for this sort, so `num > 2000` raises.
 
@@ -717,7 +718,7 @@ Click-based. Eight subcommands. Paths are hardcoded relative to the current work
 
 Discovery-specific (`discover`):
 
-- `--limit N`, `--top N`, `--top-per-provider N` (mutually exclusive scope flags)
+- `--limit N`, `--top N`, `--top-per-provider N`, `--short-names PATH` (mutually exclusive scope flags)
 - `--dry-run`, `--list {none,skipped,array,all}` (default `none`)
 
 Sample-specific (`sample`):
