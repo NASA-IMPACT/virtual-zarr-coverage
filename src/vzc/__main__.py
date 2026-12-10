@@ -15,6 +15,7 @@ import click
 from vzc import __version__
 from vzc.cli.commands import (
     attempt as _attempt,
+    compare as _compare,
     discover as _discover,
     investigate as _investigate,
     prefetch as _prefetch,
@@ -72,6 +73,7 @@ for _mod in (
     _prefetch,
     _attempt,
     _render,
+    _compare,
     _investigate,
 ):
     _mod.register(cli)
