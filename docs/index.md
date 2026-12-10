@@ -34,14 +34,40 @@ uv run vzc render
 
 ## Run modes in detail
 
-### Scope: `--top` vs `--top-per-provider` vs default
+### Scope: `--top` vs `--top-per-provider` vs `--short-names` vs default
 
 Without a scope flag, `discover` enumerates **all** EOSDIS cloud-hosted collections (thousands). For most iteration that is too much:
 
 - `--top N`: surveys the top-N most-used collections across EOSDIS providers, ranked by CMR's `usage_score`.
 - `--top-per-provider N`: takes N per provider, so smaller DAACs are not drowned out by larger ones.
+- `--short-names PATH`: surveys exactly the collections listed in a CSV, for comparing against another assessment of a known set.
 
-Pick one or the other; the default (no scope flag) is reserved for a full survey.
+Pick one; the scope flags (and `--limit`) are mutually exclusive, and the default (no scope flag) is reserved for a full survey.
+
+#### An explicit list: `--short-names`
+
+The CSV needs a header row with a `short_name` column. A `version` column is optional, and an empty version cell means "any version". Every other column is ignored, so an existing inventory can be passed as-is. For example, to survey the collections graded by [EarthDataVirtualizabilityScore](https://github.com/alex-s-gardner/EarthDataVirtualizabilityScore), whose `results/inventory.csv` starts `sensor,short_name,version,level,...`:
+
+```bash
+git clone https://github.com/alex-s-gardner/EarthDataVirtualizabilityScore ../EarthDataVirtualizabilityScore
+
+# preview which rows resolve, without writing state
+uv run vzc discover --short-names ../EarthDataVirtualizabilityScore/results/inventory.csv --dry-run
+
+# write them to output/state.json; sample, prefetch and attempt then work as usual
+uv run vzc discover --short-names ../EarthDataVirtualizabilityScore/results/inventory.csv
+```
+
+`discover` makes one CMR query per distinct `(short_name, version)` row, within the same cloud-hosted EOSDIS scope as the other modes. A row that matches nothing, or more than one collection, does not stop the run; the summary counts and names those rows:
+
+```text
+discover (dry-run): 4 collections (4 array-like, 0 skipped as non-array format)
+short-names: 4 rows (2 resolved, 1 ambiguous, 1 unmatched)
+  unmatched: ATL99 v001
+  ambiguous: MUR-JPL-L4-GLOB matched 2 collections, all kept (C1-POCLOUD v4.1, C2-POCLOUD v4.2)
+```
+
+When a row matches several collections (typically several versions of a short name given without a version), all of them are kept: each version is its own CMR collection and is surveyed separately, as in the other modes. Add a `version` to the row to pin one.
 
 ### Granule depth: `--n-bins`
 

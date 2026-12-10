@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import csv
 import logging
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 import earthaccess
@@ -187,11 +190,129 @@ def fetch_collection_dicts(
     return dicts, None
 
 
+class ShortNamesCSVError(ValueError):
+    """A ``--short-names`` CSV is unusable (no ``short_name`` column or no rows)."""
+
+
+@dataclass
+class ShortNameMatch:
+    """Outcome of one ``--short-names`` CSV row's CMR lookup.
+
+    ``found`` lists ``(concept_id, version)`` for every collection the row
+    matched, in CMR's order. ``status`` is ``"unmatched"`` for zero matches,
+    ``"ambiguous"`` for more than one, and ``"resolved"`` otherwise.
+    """
+
+    short_name: str
+    version: str | None
+    found: list[tuple[str, str | None]] = field(default_factory=list)
+
+    @property
+    def status(self) -> str:
+        if not self.found:
+            return "unmatched"
+        if len(self.found) > 1:
+            return "ambiguous"
+        return "resolved"
+
+    @property
+    def label(self) -> str:
+        """``short_name`` or ``short_name v<version>``, as in the ``--list`` table."""
+        if self.version is None:
+            return self.short_name
+        return f"{self.short_name} v{self.version}"
+
+
+def read_short_names_csv(path: str | Path) -> list[tuple[str, str | None]]:
+    """Read ``(short_name, version)`` pairs from a CSV with a header row.
+
+    The ``short_name`` column is required; ``version`` is optional (a missing
+    column or an empty cell both mean "any version"). Other columns are
+    ignored. Header names and values are whitespace-stripped, rows with a
+    blank ``short_name`` are skipped, and duplicate pairs are dropped keeping
+    first-seen order. Raises :class:`ShortNamesCSVError` when the
+    ``short_name`` column is missing or no rows remain.
+    """
+    path = Path(path)
+    pairs: dict[tuple[str, str | None], None] = {}
+    # utf-8-sig tolerates the BOM that spreadsheet exports prepend.
+    with path.open(newline="", encoding="utf-8-sig") as f:
+        reader = csv.reader(f)
+        header = [h.strip() for h in next(reader, [])]
+        if "short_name" not in header:
+            raise ShortNamesCSVError(f"{path}: CSV header has no 'short_name' column")
+        sn_idx = header.index("short_name")
+        ver_idx = header.index("version") if "version" in header else None
+        for record in reader:
+            short_name = record[sn_idx].strip() if sn_idx < len(record) else ""
+            if not short_name:
+                continue
+            version = None
+            if ver_idx is not None and ver_idx < len(record):
+                version = record[ver_idx].strip() or None
+            pairs.setdefault((short_name, version))
+    if not pairs:
+        raise ShortNamesCSVError(f"{path}: CSV has no rows with a short_name")
+    return list(pairs)
+
+
+def fetch_short_name_dicts(
+    pairs: list[tuple[str, str | None]],
+) -> tuple[list[dict[str, Any]], list[ShortNameMatch]]:
+    """Fetch UMM-JSON dicts for explicit ``(short_name, version)`` pairs.
+
+    One CMR query per pair, scoped like the default mode (cloud-hosted,
+    EOSDIS providers) and filtered by ``short_name`` plus ``version`` when
+    one is given. No state writes.
+
+    Returns ``(dicts, matches)``. ``dicts`` holds every matched collection
+    once (de-duplicated by concept ID, first-seen order); a pair matching
+    several collections keeps all of them. ``matches`` has one
+    :class:`ShortNameMatch` per input pair, so callers can report pairs that
+    matched nothing or more than one collection. Neither case raises; both
+    are logged at ``WARNING``.
+    """
+    providers = get_eosdis_providers()
+    by_id: dict[str, dict[str, Any]] = {}
+    matches: list[ShortNameMatch] = []
+    _LOGGER.info("searching CMR for %d (short_name, version) pair(s)", len(pairs))
+    for i, (short_name, version) in enumerate(pairs, start=1):
+        params: dict[str, Any] = {"short_name": short_name}
+        if version is not None:
+            params["version"] = version
+        results = earthaccess.search_datasets(
+            cloud_hosted=True, provider=providers, count=-1, **params
+        )
+        match = ShortNameMatch(short_name=short_name, version=version)
+        for c in results:
+            coll = c.render_dict if hasattr(c, "render_dict") else c
+            concept_id = coll.get("meta", {}).get("concept-id")
+            match.found.append((concept_id, coll.get("umm", {}).get("Version")))
+            by_id.setdefault(concept_id, coll)
+        matches.append(match)
+        if match.status == "unmatched":
+            _LOGGER.warning(
+                "%s: no cloud-hosted EOSDIS collection matched", match.label
+            )
+        elif match.status == "ambiguous":
+            _LOGGER.warning(
+                "%s: matched %d collections (%s); keeping all",
+                match.label,
+                len(match.found),
+                ", ".join(cid for cid, _ in match.found),
+            )
+        _LOGGER.info("searched %d/%d", i, len(pairs))
+    return list(by_id.values()), matches
+
+
 def sampling_mode_string(
     limit: int | None,
     top_per_provider: int | None,
     top_total: int | None,
+    short_names: str | Path | None = None,
 ) -> str:
+    if short_names is not None:
+        return f"short-names={Path(short_names).name}"
     if top_per_provider is not None:
         return f"top-per-provider={top_per_provider}"
     if top_total is not None:
@@ -222,21 +343,60 @@ def build_collection_rows(
     return rows
 
 
+def _persist_rows(rows: list[CollectionRow], sampling_mode: str) -> None:
+    """Upsert ``rows`` into ``output/state.json`` and record the sampling mode."""
+    from vzc._config import DEFAULT_STATE_PATH
+
+    state = load_state(DEFAULT_STATE_PATH)
+    upsert_collections(state, rows)
+    state.run_meta["sampling_mode"] = sampling_mode
+    save_state(state, DEFAULT_STATE_PATH)
+
+
+def discover_short_names(
+    path: str | Path, *, dry_run: bool = False
+) -> tuple[list[CollectionRow], list[ShortNameMatch]]:
+    """Discover the collections listed in a ``short_name[,version]`` CSV.
+
+    Reads the CSV with :func:`read_short_names_csv`, queries CMR with
+    :func:`fetch_short_name_dicts`, and (unless ``dry_run``) upserts the
+    matched collections into ``output/state.json`` exactly like the other
+    discover modes. Returns ``(rows, matches)``; ``matches`` has one entry
+    per CSV pair, including those that matched nothing or several collections.
+    """
+    pairs = read_short_names_csv(path)
+    dicts, matches = fetch_short_name_dicts(pairs)
+    rows = build_collection_rows(dicts)
+    if not dry_run:
+        _persist_rows(rows, sampling_mode_string(None, None, None, path))
+    return rows, matches
+
+
 def discover(
     *,
     limit: int | None = None,
     top: int | None = None,
     top_per_provider: int | None = None,
+    short_names: str | Path | None = None,
 ) -> int:
     """Enumerate EOSDIS collections and persist to ``output/state.json``.
 
     Reads / writes ``output/state.json`` (relative to the current working
     directory). See :func:`fetch_collection_dicts` for the three mutually-
     exclusive scope modes (``limit``, ``top``, ``top_per_provider``).
+    ``short_names`` is a fourth, also mutually exclusive: the path of a CSV
+    listing the exact collections to discover (see
+    :func:`discover_short_names`, which also returns the per-row outcomes).
     Returns the number of collections written. Progress is emitted at
     ``logging.INFO`` on the ``vzc.cmr._discover`` logger.
     """
-    from vzc._config import DEFAULT_STATE_PATH
+    if short_names is not None:
+        if limit is not None or top is not None or top_per_provider is not None:
+            raise ValueError(
+                "short_names is mutually exclusive with limit, top and top_per_provider"
+            )
+        rows, _ = discover_short_names(short_names)
+        return len(rows)
 
     dicts, score_map = fetch_collection_dicts(
         limit=limit,
@@ -244,9 +404,5 @@ def discover(
         top_total=top,
     )
     rows = build_collection_rows(dicts, score_map=score_map)
-
-    state = load_state(DEFAULT_STATE_PATH)
-    upsert_collections(state, rows)
-    state.run_meta["sampling_mode"] = sampling_mode_string(limit, top_per_provider, top)
-    save_state(state, DEFAULT_STATE_PATH)
+    _persist_rows(rows, sampling_mode_string(limit, top_per_provider, top))
     return len(rows)

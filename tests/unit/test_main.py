@@ -384,6 +384,138 @@ def test_discover_list_persists_state_when_not_dry_run(
     assert state.run_meta.get("sampling_mode") == "limit=1"
 
 
+# ---------------------------------------------------------------------------
+# discover --short-names
+# ---------------------------------------------------------------------------
+
+
+def _patch_short_name_search(
+    monkeypatch, catalog: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """Patch ``search_datasets`` to filter ``catalog`` by short_name/version."""
+    calls: list[dict[str, Any]] = []
+
+    def fake(**kwargs: Any) -> list[_FakeColl]:
+        calls.append(kwargs)
+        return [
+            _FakeColl(d)
+            for d in catalog
+            if d["umm"]["ShortName"] == kwargs["short_name"]
+            and kwargs.get("version") in (None, d["umm"]["Version"])
+        ]
+
+    monkeypatch.setattr("vzc.cmr._discover.earthaccess.search_datasets", fake)
+    return calls
+
+
+def test_discover_short_names_dry_run_reports_unresolved_rows(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from vzc.__main__ import cli
+
+    monkeypatch.chdir(tmp_path)
+    calls = _patch_short_name_search(
+        monkeypatch,
+        [
+            _umm("C-ATL03-NSIDC_CPRD", sn="ATL03", ver="007"),
+            _umm("C-MULTI1-POCLOUD", sn="MULTI", ver="1"),
+            _umm("C-MULTI2-POCLOUD", sn="MULTI", ver="2", fmt="PDF"),
+        ],
+    )
+    csv_path = tmp_path / "inventory.csv"
+    csv_path.write_text(
+        "sensor,short_name,version,level\n"
+        "ICESat-2/ATLAS,ATL03,007,L2A\n"
+        "x,GONE,3,L2\n"
+        "x,MULTI,,L3\n"
+    )
+
+    runner = CliRunner()
+    result = runner.invoke(
+        cli,
+        ["discover", "--short-names", str(csv_path), "--list", "all", "--dry-run"],
+    )
+    assert result.exit_code == 0, result.output
+    assert len(calls) == 3
+    assert "discover (dry-run): 3 collections (2 array-like, 1 skipped" in result.output
+    assert "short-names: 3 rows (1 resolved, 1 ambiguous, 1 unmatched)" in result.output
+    assert "  unmatched: GONE v3" in result.output
+    assert (
+        "  ambiguous: MULTI matched 2 collections, all kept "
+        "(C-MULTI1-POCLOUD v1, C-MULTI2-POCLOUD v2)" in result.output
+    )
+    # --list renders the matched collections like any other mode.
+    assert "https://search.earthdata.nasa.gov/search?q=C-ATL03-NSIDC_CPRD" in (
+        result.output
+    )
+    assert not (tmp_path / "output").exists()
+
+
+def test_discover_short_names_persists_state_when_not_dry_run(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from vzc.__main__ import cli
+
+    monkeypatch.chdir(tmp_path)
+    _patch_short_name_search(
+        monkeypatch, [_umm("C-ATL03-NSIDC_CPRD", sn="ATL03", ver="007")]
+    )
+    csv_path = tmp_path / "inventory.csv"
+    csv_path.write_text("short_name,version\nATL03,007\nGONE,3\n")
+
+    runner = CliRunner()
+    result = runner.invoke(
+        cli, ["discover", "--short-names", str(csv_path), "--list", "array"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "discover: 1 collections" in result.output
+    assert "short-names: 2 rows (1 resolved, 0 ambiguous, 1 unmatched)" in result.output
+    assert "  unmatched: GONE v3" in result.output
+    assert "C-ATL03-NSIDC_CPRD" in result.output
+
+    state = load_state(tmp_path / "output" / "state.json")
+    assert [c.concept_id for c in state.collections] == ["C-ATL03-NSIDC_CPRD"]
+    assert state.run_meta.get("sampling_mode") == "short-names=inventory.csv"
+
+
+@pytest.mark.parametrize(
+    "other", [["--limit", "5"], ["--top", "5"], ["--top-per-provider", "5"]]
+)
+def test_discover_short_names_is_mutually_exclusive_with_scope_flags(
+    tmp_path: Path, monkeypatch, other: list[str]
+) -> None:
+    from vzc.__main__ import cli
+
+    calls = _patch_short_name_search(monkeypatch, [])
+    csv_path = tmp_path / "names.csv"
+    csv_path.write_text("short_name\nFOO\n")
+
+    runner = CliRunner()
+    result = runner.invoke(
+        cli, ["discover", "--short-names", str(csv_path), *other, "--dry-run"]
+    )
+    assert result.exit_code == 2
+    assert f"{other[0]}, --short-names are mutually exclusive" in result.output
+    assert calls == []
+
+
+def test_discover_short_names_csv_without_short_name_column_is_usage_error(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from vzc.__main__ import cli
+
+    calls = _patch_short_name_search(monkeypatch, [])
+    csv_path = tmp_path / "names.csv"
+    csv_path.write_text("name,version\nFOO,1\n")
+
+    runner = CliRunner()
+    result = runner.invoke(cli, ["discover", "--short-names", str(csv_path)])
+    assert result.exit_code == 2
+    assert "--short-names" in result.output
+    assert "no 'short_name' column" in result.output
+    assert calls == []
+
+
 def test_discover_skipped_flag_no_longer_accepted(tmp_path: Path, monkeypatch) -> None:
     from vzc.__main__ import cli
 
