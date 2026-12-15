@@ -73,12 +73,17 @@ def test_feasible_concat_on_time():
     assert r.reason == ""
 
 
-def test_incompatible_variable_names():
-    fps = [_fp(), _fp()]
+def test_variable_missing_from_some_granules_is_reported_but_does_not_block():
+    """VirtualiZarr 2.8 joins these; the variable reads as fill where absent."""
+    fps = [
+        _fp(time_hash="a", time_min=0, time_max=9),
+        _fp(time_hash="b", time_min=10, time_max=19),
+    ]
     fps[1]["data_vars"]["EXTRA"] = fps[1]["data_vars"]["temp"]
     r = check_cubability(fps)
-    assert r.verdict is CubabilityVerdict.INCOMPATIBLE
-    assert "variables differ" in r.reason
+    assert r.verdict is CubabilityVerdict.FEASIBLE
+    assert "variables differ" in r.differences[0].detail
+    assert r.differences[0].silent is True
 
 
 def test_incompatible_dtype():

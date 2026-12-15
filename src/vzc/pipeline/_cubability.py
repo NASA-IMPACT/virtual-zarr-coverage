@@ -91,9 +91,12 @@ class DifferenceKind(StrEnum):
 
 
 # kind -> (tier, silent). ``silent`` means a combine with released tools does
-# not raise on this difference, so the verdict alone does not show it.
+# not raise on this difference, so the verdict alone does not show it. It is a
+# claim about VirtualiZarr, checked against a real combine in
+# tests/unit/test_fingerprint_virtual.py; a VirtualiZarr upgrade that changes
+# what raises shows up there.
 _KIND_INFO: dict[DifferenceKind, tuple[RemedyTier, bool]] = {
-    DifferenceKind.VARIABLES_DIFFER: (RemedyTier.BUILD_OPTION, False),
+    DifferenceKind.VARIABLES_DIFFER: (RemedyTier.BUILD_OPTION, True),
     DifferenceKind.DTYPE_DIFFERS: (RemedyTier.PROTOTYPE, False),
     DifferenceKind.DIMS_DIFFER: (RemedyTier.NO_KNOWN_ROUTE, False),
     DifferenceKind.CODECS_DIFFER: (RemedyTier.PROTOTYPE, False),
@@ -111,7 +114,9 @@ _KIND_INFO: dict[DifferenceKind, tuple[RemedyTier, bool]] = {
 # One sentence per kind on why it sits in its tier. Rendered in the report.
 DIFFERENCE_REMEDIES: dict[DifferenceKind, str] = {
     DifferenceKind.VARIABLES_DIFFER: (
-        "Build the store over the variables every granule carries."
+        "VirtualiZarr joins them, and a variable reads as its fill value "
+        "wherever a granule lacks it. Build the store over the variables "
+        "every granule carries to avoid that."
     ),
     DifferenceKind.DTYPE_DIFFERS: (
         "A Zarr array has one data type; joining needs a per-chunk cast, "
@@ -310,6 +315,11 @@ def extract_fingerprint(ds: xr.Dataset) -> Fingerprint:
                 int(preferred.get(d, size)) for d, size in zip(var.dims, var.shape)
             )
         ch = ch or None
+        if ch is None:
+            # A ManifestArray's chunk shape is on its Zarr metadata. Older
+            # VirtualiZarr also exposed it as ``.chunks``; 2.8 does not.
+            grid = getattr(_zarr_metadata(var), "chunk_grid", None)
+            ch = getattr(grid, "chunk_shape", None)
         if ch is None and hasattr(var, "chunks") and var.chunks is not None:
             # dask reports one tuple of chunk lengths per dimension; a
             # ManifestArray reports one length per dimension.

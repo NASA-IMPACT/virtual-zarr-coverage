@@ -209,14 +209,14 @@ Verdicts: `FEASIBLE`, `INCOMPATIBLE`, `INCONCLUSIVE` (e.g. ambiguous concat dim,
 
 The verdict answers one question: would combining these granules with released tools raise? Two things it cannot say are carried separately on the result.
 
-Each difference has a **kind** (`DifferenceKind`), the variable, coordinate or dimension it concerns, and the evidence in words. A kind is **silent** when a combine does not raise on it. Silent differences do not change the verdict, which is why a `FEASIBLE` collection can still list some: per-granule time units, differing packing attributes, differing units, differing stored fill values.
+Each difference has a **kind** (`DifferenceKind`), the variable, coordinate or dimension it concerns, and the evidence in words. A kind is **silent** when a combine does not raise on it. Silent differences do not change the verdict, which is why a `FEASIBLE` collection can still list some: per-granule time units, differing packing attributes, differing units, differing stored fill values, and a variable missing from some granules (VirtualiZarr 2.8 joins those, and the variable reads as its fill value where absent). Which kinds are silent is a claim about VirtualiZarr, so a unit test performs a real combine for each kind it can construct and fails if the claim stops holding.
 
 Each kind sits in a **remedy tier** (`RemedyTier`), and a collection's tier is that of its hardest difference:
 
 | Tier | Meaning | Kinds |
 |---|---|---|
 | `NO_DIFFERENCE` | The sampled granules agree on everything compared. | — |
-| `BUILD_OPTION` | Released tools give a correct store if it is built a particular way. | `TIME_ENCODING_DIFFERS` (load the variable so each granule is decoded with its own units), `VARIABLES_DIFFER` (build over the shared variables) |
+| `BUILD_OPTION` | Released tools give a correct store if it is built a particular way. | `TIME_ENCODING_DIFFERS` (load the variable so each granule is decoded with its own units), `VARIABLES_DIFFER` (build over the shared variables, or accept fill values where a variable is absent) |
 | `PROTOTYPE` | Joined so far only with codecs and store features that are not in released Zarr, VirtualiZarr or Icechunk. | `CODECS_DIFFER`, `DTYPE_DIFFERS`, `CHUNK_SHAPE_DIFFERS`, `INTERIOR_PARTIAL_CHUNK`, `PACKING_DIFFERS`, `FILL_VALUE_DIFFERS` |
 | `NO_KNOWN_ROUTE` | No way to present the granules as one array without rewriting or reinterpreting the data is known to this survey. | `DIMS_DIFFER`, `DIM_SIZE_DIFFERS`, `COORD_VALUES_DIFFER`, `CONCAT_COORD_OVERLAPS`, `UNITS_DIFFER` |
 
@@ -845,7 +845,7 @@ After a survey run, read the "Top 50 Raw Errors in `OTHER`" section of the rende
 - **Timeout leaks threads.** A timed-out worker continues to run in the background until the interpreter exits. The daemon flag ensures eventual cleanup but the leaking thread can still hold sockets, memory, or file descriptors for the rest of the run.
 - **Hierarchical datasets: partial support.** Phase 4b (Datatreeability) captures whether `ManifestStore.to_virtual_datatree()` succeeds, so collections that fail Phase 4a with `CONFLICTING_DIM_SIZES` or similar can still be counted as hierarchical-readable. The Cubability check (Phase 5) still operates on `xr.Dataset` fingerprints only; extending it to per-node `xr.DataTree` fingerprints (picking a representative node, or checking every node) is a future work item.
 - **Fingerprint lossiness.** The per-granule fingerprint records codec *type names* and assumes uniform chunking along each dim. Collections whose per-variable codec parameters or chunking vary in ways not captured by the fingerprint will pass the cubability check but may still fail a real concat. Flagged explicitly as a trust boundary for reviewers.
-- **VirtualiZarr parser coverage.** HDF4 lands in `NoParserAvailable` by design. Future VirtualiZarr releases that close that gap will be picked up automatically on the next run.
+- **VirtualiZarr parser coverage.** HDF4 lands in `NoParserAvailable`. VirtualiZarr 2.8 ships an `HDF4Parser`, but it reads through kerchunk and fsspec instead of the object-store registry, so `dispatch_parser` does not route to it yet: the survey's cache-only and credentialed stores would be bypassed.
 
 ## Open questions for reviewers
 

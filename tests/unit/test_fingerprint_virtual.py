@@ -35,16 +35,21 @@ def _write_granule(
     chunks: tuple[int, int, int] = (1, 4, 5),
     scale_factor: float | None = None,
     fill_value: float = -9999.0,
+    dtype: str = "float32",
+    steps: int = 1,
+    extra_variable: bool = False,
 ) -> Path:
-    """One daily granule: ``temp(time, lat, lon)``, deflate-compressed."""
-    time = np.array(["2020-01-01T00:30"], dtype="datetime64[ns]") + np.timedelta64(
-        day, "D"
+    """A granule of `steps` daily steps: ``temp(time, lat, lon)``, deflated."""
+    time = (
+        np.array(["2020-01-01T00:30"], dtype="datetime64[ns]")
+        + np.arange(steps).astype("timedelta64[D]")
+        + np.timedelta64(day, "D")
     )
     ds = xr.Dataset(
         {
             "temp": (
                 ("time", "lat", "lon"),
-                np.arange(20, dtype="float32").reshape(1, 4, 5),
+                np.zeros((steps, 4, 5), dtype="float32"),
                 {"units": "K"},
             )
         },
@@ -58,19 +63,19 @@ def _write_granule(
         "chunksizes": chunks,
         "zlib": True,
         "shuffle": shuffle,
-        "_FillValue": np.float32(fill_value),
-        "dtype": "float32",
+        "_FillValue": np.dtype(dtype).type(fill_value),
+        "dtype": dtype,
     }
     if scale_factor is not None:
         temp_encoding["scale_factor"] = scale_factor
-    ds.to_netcdf(
-        path,
-        engine="h5netcdf",
-        encoding={
-            "temp": temp_encoding,
-            "time": {"units": time_units, "dtype": "int32"},
-        },
-    )
+    encoding = {
+        "temp": temp_encoding,
+        "time": {"units": time_units, "dtype": "int32"},
+    }
+    if extra_variable:
+        ds["extra"] = ds["temp"].copy()
+        encoding["extra"] = dict(temp_encoding)
+    ds.to_netcdf(path, engine="h5netcdf", encoding=encoding)
     return path
 
 
@@ -184,3 +189,51 @@ def test_fingerprinting_does_not_load_a_lazily_opened_data_variable(tmp_path: Pa
     with xr.open_dataset(path, engine="h5netcdf") as ds:
         extract_fingerprint(ds)
         assert not ds["temp"].variable._in_memory
+
+
+# What each kind of difference does to a real combine. `silent` in
+# `_KIND_INFO` is a claim about VirtualiZarr's behaviour, so it is checked
+# against VirtualiZarr: a release that starts or stops raising on one of
+# these fails here instead of quietly making the survey's verdicts wrong.
+_COMBINE_CASES = {
+    DifferenceKind.CODECS_DIFFER: ({}, {"shuffle": True}),
+    DifferenceKind.CHUNK_SHAPE_DIFFERS: ({}, {"chunks": (1, 2, 5)}),
+    DifferenceKind.DTYPE_DIFFERS: ({}, {"dtype": "float64"}),
+    DifferenceKind.INTERIOR_PARTIAL_CHUNK: (
+        {"steps": 3, "chunks": (2, 4, 5)},
+        {"steps": 3, "chunks": (2, 4, 5)},
+    ),
+    DifferenceKind.VARIABLES_DIFFER: ({}, {"extra_variable": True}),
+    DifferenceKind.TIME_ENCODING_DIFFERS: (
+        {},
+        {"time_units": "minutes since 2020-01-02 00:30:00"},
+    ),
+    DifferenceKind.PACKING_DIFFERS: ({"scale_factor": 0.5}, {"scale_factor": 0.25}),
+    DifferenceKind.FILL_VALUE_DIFFERS: ({}, {"fill_value": -32767.0}),
+}
+
+
+@pytest.mark.parametrize("kind", list(_COMBINE_CASES))
+def test_a_difference_is_silent_exactly_when_a_real_combine_does_not_raise(
+    tmp_path: Path, kind: DifferenceKind
+):
+    first, second = _COMBINE_CASES[kind]
+    datasets = [
+        _virtual_dataset(_write_granule(tmp_path / "d0.nc", day=0, **first)),
+        _virtual_dataset(_write_granule(tmp_path / "d1.nc", day=3, **second)),
+    ]
+    result = check_cubability([extract_fingerprint(ds) for ds in datasets])
+    found = {d.kind: d for d in result.differences}
+    assert kind in found, f"the fixture should produce {kind}"
+
+    try:
+        xr.concat(datasets, dim="time", coords="minimal", compat="override")
+        raised = False
+    except Exception:
+        raised = True
+
+    assert found[kind].silent is (not raised)
+    if all(d.silent for d in result.differences):
+        assert result.verdict is CubabilityVerdict.FEASIBLE
+    else:
+        assert result.verdict is CubabilityVerdict.INCOMPATIBLE
