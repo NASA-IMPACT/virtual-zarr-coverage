@@ -21,6 +21,8 @@ class PendingGranule(TypedDict):
     daac: str | None
     provider: str | None
     format_family: str | None
+    # The collection's own S3 credentials endpoint from CMR, when it has one.
+    s3_credentials_endpoint: NotRequired[str | None]
 
 
 class VerdictRow(TypedDict):

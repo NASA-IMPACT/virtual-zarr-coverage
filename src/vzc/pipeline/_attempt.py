@@ -193,6 +193,8 @@ class GranuleInfo:
     granule_concept_id: str | None = None
     daac: str | None = None
     provider: str | None = None
+    # The collection's own S3 credentials endpoint; see s3_credentials_endpoint().
+    s3_credentials_endpoint: str | None = None
 
 
 @dataclass(frozen=True)
@@ -231,8 +233,15 @@ class SingleGranuleAttempt:
                     "SingleGranuleAttempt: granule.provider is required to "
                     "construct a store via cache"
                 )
+            # The endpoint is passed only when known, so a cache that predates
+            # it (and test doubles) keep working.
+            endpoint = (
+                {"credentials_endpoint": self.granule.s3_credentials_endpoint}
+                if self.granule.s3_credentials_endpoint
+                else {}
+            )
             store = self.cache.get_store(
-                provider=self.granule.provider, url=self.granule.url
+                provider=self.granule.provider, url=self.granule.url, **endpoint
             )
 
         # External mode: short-circuit when the granule isn't in the cache.
@@ -265,7 +274,15 @@ class SingleGranuleAttempt:
             and self.cache is not None
             and self.granule.provider
         ):
-            fsspec_storage_options = self.cache.fsspec_s3_options(self.granule.provider)
+            fsspec_storage_options = self.cache.fsspec_s3_options(
+                self.granule.provider,
+                url=self.granule.url,
+                **(
+                    {"credentials_endpoint": self.granule.s3_credentials_endpoint}
+                    if self.granule.s3_credentials_endpoint
+                    else {}
+                ),
+            )
 
         read_check_path: Path | None = None
         if self.read_check and isinstance(store, ReadOnlyCacheStore):
@@ -636,6 +653,25 @@ class ResultWriter:
             self._flush(daac)
 
 
+def s3_credentials_endpoint(collection: Any) -> str | None:
+    """The collection's own S3 credentials endpoint.
+
+    CMR's ``DirectDistributionInformation.S3CredentialsAPIEndpoint`` names
+    where temporary credentials for the collection's bucket are issued. It is
+    per collection, not per provider. ``discover`` keeps it on the collection
+    row; state written before it did still has the CMR record to read it
+    from. Returns ``None`` when there is none or it is not an HTTPS URL; the
+    caller then falls back to the provider's default.
+    """
+    from vzc.cmr._discover import _s3_credentials_endpoint
+
+    kept = getattr(collection, "s3_credentials_endpoint", None)
+    if kept:
+        return kept
+    record = getattr(collection, "umm_json", None) or {}
+    return _s3_credentials_endpoint(record.get("umm") or {})
+
+
 def _pending_attempts(
     state: "SurveyState",
     access: AccessMode,
@@ -662,6 +698,7 @@ def _pending_attempts(
                 daac=coll.daac,
                 provider=coll.provider,
                 format_family=coll.format_family,
+                s3_credentials_endpoint=s3_credentials_endpoint(coll),
             )
         )
     return out
@@ -811,6 +848,7 @@ def _run_attempt(
                     granule_concept_id=row["granule_concept_id"],
                     daac=row["daac"],
                     provider=row["provider"],
+                    s3_credentials_endpoint=row.get("s3_credentials_endpoint"),
                 ),
                 override=override_registry.for_collection(row["collection_concept_id"]),
                 timeout_s=timeout_s,

@@ -41,6 +41,9 @@ class CollectionRow:
     processing_level: str | None = None
     skip_reason: str | None = None
     has_cloud_opendap: bool = False
+    # Where CMR says temporary S3 credentials for this collection's bucket are
+    # issued. Per collection: one provider can have several.
+    s3_credentials_endpoint: str | None = None
     popularity_rank: int | None = None
     usage_score: int | None = None
     discovered_at: str | None = None

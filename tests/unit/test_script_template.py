@@ -50,10 +50,8 @@ def test_render_login_and_store_s3() -> None:
         provider="POCLOUD",
         registry_key="s3://my-bucket",
     )
-    assert "from obstore.store import S3Store" in snippet
-    assert "earthaccess.get_s3_credentials(provider=" in snippet
-    assert "'POCLOUD'" in snippet
-    assert "S3Store(" in snippet
+    assert "DAACStoreCache().get_store(" in snippet
+    assert "provider='POCLOUD'" in snippet
     assert "bucket='my-bucket'" in snippet
     _assert_compiles(_wrap_main(snippet, extra_imports="import earthaccess\n"))
 

@@ -812,6 +812,24 @@ wheels = [
 ]
 
 [[package]]
+name = "earthaccess-auth"
+version = "0.4.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "requests" },
+    { name = "tinynetrc" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a4/d2/2b7004819449bf088e038042e4ec727e0a551540f530dd65b2b751829763/earthaccess_auth-0.4.0.tar.gz", hash = "sha256:c70e437af83d71bce423b7791cee1ef07ded140d30c547e2f5cb9e8f3c20b914", size = 167771, upload-time = "2026-10-06T21:37:36.32Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e3/85/98acd2ece37a4931bbcf4b9e205dd2127ee22c47cd2b4e1d9b7374c62159/earthaccess_auth-0.4.0-py3-none-any.whl", hash = "sha256:f8d13e7fb73376f08f6933f2881fe35881c3d58c53f6275da8fbb1977fcc3bfc", size = 23000, upload-time = "2026-10-06T21:37:34.813Z" },
+]
+
+[package.optional-dependencies]
+obstore = [
+    { name = "obstore" },
+]
+
+[[package]]
 name = "fastparquet"
 version = "2026.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2967,6 +2985,7 @@ source = { editable = "." }
 dependencies = [
     { name = "click" },
     { name = "earthaccess" },
+    { name = "earthaccess-auth", extra = ["obstore"] },
     { name = "obspec-utils" },
     { name = "obstore" },
     { name = "pyarrow" },
@@ -3008,6 +3027,7 @@ docs = [
 requires-dist = [
     { name = "click", specifier = ">=8.1" },
     { name = "earthaccess", specifier = ">=0.14" },
+    { name = "earthaccess-auth", extras = ["obstore"], specifier = ">=0.4" },
     { name = "obspec-utils", specifier = ">=0.2" },
     { name = "obstore", specifier = ">=0.5" },
     { name = "pyarrow", specifier = ">=17" },

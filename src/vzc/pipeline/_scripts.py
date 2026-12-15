@@ -61,7 +61,7 @@ def render_login_and_store(*, url: str, provider: str | None, registry_key: str)
 
     Dispatches on URL scheme:
 
-    - ``s3://...`` → ``S3Store`` with ``earthaccess.get_s3_credentials``
+    - ``s3://...`` → the survey's own ``DAACStoreCache`` (credentials via earthaccess-auth)
     - ``https://...`` → ``HTTPStore.from_url`` with the EDL bearer token
 
     Other schemes raise ``ValueError`` — the survey only supports S3/HTTPS
@@ -81,16 +81,13 @@ def render_store(*, url: str, provider: str | None, registry_key: str) -> str:
     """
     if url.startswith("s3://"):
         bucket = _s3_bucket(url)
+        # The survey's own store builder, so the script asks the same
+        # credentials endpoint the survey did: the bucket's own when
+        # earthaccess-auth knows it, else the provider's default.
         return (
-            f"    creds = earthaccess.get_s3_credentials(provider={provider!r})\n"
-            "    from obstore.store import S3Store\n"
-            "    store = S3Store(\n"
-            f"        bucket={bucket!r},\n"
-            '        access_key_id=creds["accessKeyId"],\n'
-            '        secret_access_key=creds["secretAccessKey"],\n'
-            '        session_token=creds["sessionToken"],\n'
-            '        region="us-west-2",\n'
-            "    )\n"
+            "    from vzc.pipeline._stores import DAACStoreCache\n"
+            f"    store = DAACStoreCache().get_store(provider={provider!r}, "
+            f"bucket={bucket!r})\n"
         )
     if url.startswith("https://") or url.startswith("http://"):
         return (

@@ -998,3 +998,117 @@ def test_a_real_hdf4_file_goes_through_attempt_from_the_cache(tmp_path):
     assert result.parse_success is True, result.parse_error_message
     assert result.dataset_success is True, result.dataset_error_message
     assert result.fingerprint
+
+
+# --- The collection's own S3 credentials endpoint ---------------------------
+
+
+def test_the_credentials_endpoint_is_read_from_the_collection_record():
+    from tests.conftest import make_collection
+    from vzc.pipeline._attempt import s3_credentials_endpoint
+
+    collection = make_collection("C1")
+    collection.umm_json = {
+        "umm": {
+            "DirectDistributionInformation": {
+                "S3CredentialsAPIEndpoint": "https://archive.swot.example/s3credentials"
+            }
+        }
+    }
+    assert (
+        s3_credentials_endpoint(collection)
+        == "https://archive.swot.example/s3credentials"
+    )
+
+
+@pytest.mark.parametrize(
+    "umm_json",
+    [
+        None,
+        {},
+        {"umm": {}},
+        {"umm": {"DirectDistributionInformation": {}}},
+        # A placeholder some records carry; not a URL to send credentials to.
+        {
+            "umm": {
+                "DirectDistributionInformation": {
+                    "S3CredentialsAPIEndpoint": "www.testexample.com"
+                }
+            }
+        },
+    ],
+)
+def test_a_missing_or_unusable_endpoint_reads_as_none(umm_json):
+    from tests.conftest import make_collection
+    from vzc.pipeline._attempt import s3_credentials_endpoint
+
+    collection = make_collection("C1")
+    collection.umm_json = umm_json
+    assert s3_credentials_endpoint(collection) is None
+
+
+def test_a_granule_attempt_asks_for_its_collections_credentials(monkeypatch):
+    from vzc.pipeline._attempt import GranuleInfo, SingleGranuleAttempt
+
+    asked = {}
+
+    class FakeCache:
+        def get_store(self, *, provider, url, credentials_endpoint=None):
+            asked["store"] = credentials_endpoint
+            return object()
+
+        def fsspec_s3_options(self, provider, credentials_endpoint=None, url=None):
+            asked["fsspec"] = credentials_endpoint
+            return None
+
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.attempt_one", lambda **kwargs: "attempted"
+    )
+    SingleGranuleAttempt(
+        granule=GranuleInfo(
+            url="s3://podaac-swot/a.hdf",
+            family=FormatFamily.HDF4,
+            provider="POCLOUD",
+            s3_credentials_endpoint="https://archive.swot.example/s3credentials",
+        ),
+        cache=FakeCache(),
+    ).run()
+
+    assert asked == {
+        "store": "https://archive.swot.example/s3credentials",
+        "fsspec": "https://archive.swot.example/s3credentials",
+    }
+
+
+def test_the_endpoint_kept_on_the_collection_is_used_without_the_cmr_record():
+    """A locked sample keeps the collection row and drops the CMR record."""
+    from tests.conftest import make_collection
+    from vzc.pipeline._attempt import s3_credentials_endpoint
+
+    collection = make_collection("C1")
+    collection.umm_json = None
+    collection.s3_credentials_endpoint = "https://archive.swot.example/s3credentials"
+    assert (
+        s3_credentials_endpoint(collection)
+        == "https://archive.swot.example/s3credentials"
+    )
+
+
+def test_pending_granules_carry_their_collections_endpoint(tmp_path):
+    from datetime import datetime, timezone
+
+    from tests.conftest import make_collection, make_granule, make_state
+    from vzc.pipeline._attempt import _pending_attempts
+
+    collection = make_collection("C1", provider="POCLOUD")
+    collection.s3_credentials_endpoint = "https://archive.swot.example/s3credentials"
+    state = make_state(
+        collections=[collection],
+        granules=[
+            make_granule("C1", "G1", sampled_at=datetime.now(timezone.utc)),
+        ],
+    )
+    (row,) = _pending_attempts(state, "direct", tmp_path)
+    assert row["s3_credentials_endpoint"] == (
+        "https://archive.swot.example/s3credentials"
+    )

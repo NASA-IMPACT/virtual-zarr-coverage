@@ -471,3 +471,33 @@ def test_discover_short_names_rejects_other_scope_arguments(tmp_path: Path):
     csv_path.write_text("short_name\nFOO\n")
     with pytest.raises(ValueError, match="mutually exclusive"):
         discover(short_names=csv_path, top=5)
+
+
+def test_discover_keeps_the_collections_s3_credentials_endpoint():
+    from vzc.cmr._discover import collection_row_from_umm
+
+    row = collection_row_from_umm(
+        {
+            "meta": {"concept-id": "C1-POCLOUD", "provider-id": "POCLOUD"},
+            "umm": {
+                "ShortName": "SWOT_X",
+                "DirectDistributionInformation": {
+                    "S3CredentialsAPIEndpoint": (
+                        "https://archive.swot.podaac.earthdata.nasa.gov/s3credentials"
+                    )
+                },
+            },
+        }
+    )
+    assert row.s3_credentials_endpoint == (
+        "https://archive.swot.podaac.earthdata.nasa.gov/s3credentials"
+    )
+
+
+def test_discover_leaves_the_endpoint_empty_when_cmr_has_none():
+    from vzc.cmr._discover import collection_row_from_umm
+
+    row = collection_row_from_umm(
+        {"meta": {"concept-id": "C1-X", "provider-id": "X"}, "umm": {"ShortName": "A"}}
+    )
+    assert row.s3_credentials_endpoint is None

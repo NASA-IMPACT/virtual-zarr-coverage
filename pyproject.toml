@@ -21,6 +21,7 @@ dependencies = [
     "pyarrow>=17",
     "click>=8.1",
     "tqdm>=4.66",
+    "earthaccess-auth[obstore]>=0.4",
 ]
 
 [project.scripts]
