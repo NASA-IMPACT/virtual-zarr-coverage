@@ -32,6 +32,7 @@ Classification is a first-match-wins regex pipeline against the recorded `error_
 | `NON_UTF8_TEXT` | A name or attribute in the file is not UTF-8 text. | `'utf-8' codec can't decode byte 0x90` | Seen with the HDF4 parser; matched on the `UnicodeDecodeError` type, ahead of the `DECODE_ERROR` rule. |
 | `NON_NUMERIC_ATTRIBUTE` | The parser expected a number in an attribute and found text. | `invalid literal for int() with base 10: 'NA'` | Seen with the HDF4 parser. |
 | `PARSER_ASSERTION` | The parser hit a case it asserts cannot occur. | `AssertionError` | A structure the parser was not written for. |
+| `ARCHIVED` | The object is in an S3 archive tier and has to be restored before it can be read. | `object is in the DEEP_ARCHIVE_ACCESS tier of S3 Intelligent-Tiering` | Found by a HEAD request before the read, in direct mode. Not a property of the file; the collection is not assessed. |
 | `NETWORK_ERROR` | Transport-level failure (connection reset, read timeout). | `ConnectionError`, `RemoteDisconnected` | Usually transient. Re-run to confirm. |
 | `SAMPLE_INVALID` | The granule record was missing a URL or format family at attempt time. | `missing format family or data URL` | A sampling bug, not a VirtualiZarr issue. |
 | `OTHER` | Uncategorized. | (varies) | See the "Top 20 Raw Errors in `OTHER`" section of the report, then refine `_RULES` in `src/vzc/taxonomy.py`. |

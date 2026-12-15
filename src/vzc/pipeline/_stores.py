@@ -510,6 +510,64 @@ def make_https_store(url: str, *, token: str | None = None) -> "HTTPStore":
 
 
 # ---------------------------------------------------------------------------
+# Archive tiers
+# ---------------------------------------------------------------------------
+
+
+def _botocore_head(bucket: str, key: str, options: dict[str, str]) -> dict[str, Any]:
+    """``HeadObject`` for an S3 object, with fsspec-style credentials."""
+    import botocore.session  # type: ignore[import-untyped]
+
+    client = botocore.session.get_session().create_client(
+        "s3",
+        region_name="us-west-2",
+        aws_access_key_id=options["key"],
+        aws_secret_access_key=options["secret"],
+        aws_session_token=options.get("token"),
+    )
+    return dict(client.head_object(Bucket=bucket, Key=key))
+
+
+def s3_archive_status(
+    url: str,
+    options: dict[str, str] | None,
+    *,
+    head: Callable[[str, str, dict[str, str]], dict[str, Any]] = _botocore_head,
+) -> str | None:
+    """The archive tier an S3 object is in, or ``None`` if it can be read now.
+
+    S3 Intelligent-Tiering has two opt-in archive tiers (``ARCHIVE_ACCESS``
+    and ``DEEP_ARCHIVE_ACCESS``). An object in one cannot be read until it
+    has been restored, which takes hours. A HEAD request shows the tier. It
+    is used here because, unlike a read, it does not count as access: it
+    does not move the object to a dearer storage tier.
+
+    HEAD does not say which of the three *instant* tiers (frequent,
+    infrequent, archive instant) an object is in; only the bucket owner's
+    inventory does.
+
+    Returns ``None`` when `url` is not an S3 URL, when there are no
+    credentials, when an archived object has already been restored, and when
+    the HEAD request itself fails: the check is best-effort, and the read
+    that follows reports real failures.
+    """
+    parsed = urlparse(url)
+    if parsed.scheme != "s3" or not options:
+        return None
+    try:
+        response = head(parsed.netloc, parsed.path.lstrip("/"), options)
+    except Exception as exc:
+        _LOGGER.debug("HEAD for %s failed (%s); reading it anyway", url, exc)
+        return None
+    status = response.get("ArchiveStatus")
+    if not status:
+        return None
+    if 'ongoing-request="false"' in str(response.get("Restore", "")):
+        return None  # restored: a temporary copy is readable
+    return str(status)
+
+
+# ---------------------------------------------------------------------------
 # StoreCache: dispatches between direct (S3) and external (read-only cache)
 # ---------------------------------------------------------------------------
 

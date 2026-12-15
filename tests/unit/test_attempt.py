@@ -177,7 +177,7 @@ def _attempt_with_dataset(monkeypatch, dataset, datatree=None):
         "vzc.pipeline._attempt._build_registry", lambda store, url: object()
     )
     return attempt_one(
-        url="s3://bucket/a.hdf", family=FormatFamily.HDF4, store=object(), timeout_s=5
+        url="s3://bucket/a.nc", family=FormatFamily.NETCDF4, store=object(), timeout_s=5
     )
 
 
@@ -1112,3 +1112,192 @@ def test_pending_granules_carry_their_collections_endpoint(tmp_path):
     assert row["s3_credentials_endpoint"] == (
         "https://archive.swot.example/s3credentials"
     )
+
+
+# --- HDF4 from a live store: fetch whole, then parse locally -----------------
+
+
+class _LiveStore:
+    """A store that serves one object's bytes, like an S3Store would."""
+
+    def __init__(self, payload: bytes) -> None:
+        self.payload = payload
+        self.requested: list[str] = []
+
+    def get(self, path):
+        self.requested.append(path)
+        payload = self.payload
+
+        class Result:
+            def stream(self, min_chunk_size=None):
+                yield payload[:4]
+                yield payload[4:]
+
+        return Result()
+
+
+def test_hdf4_from_a_live_store_is_fetched_whole_and_parsed_locally(monkeypatch):
+    """The HDF4 parser makes many small requests; one MOD09GA granule took
+    54 s through S3 and another passed 180 s. A whole-file fetch in region
+    takes about a second."""
+    seen = {}
+
+    def parser(url, registry):
+        from urllib.parse import urlparse
+
+        local = urlparse(url).path
+        seen["url"] = url
+        seen["bytes"] = open(local, "rb").read()
+        seen["path"] = local
+        return MagicMock(name="ManifestStore")
+
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.dispatch_parser", lambda family, **_: parser
+    )
+    store = _LiveStore(b"HDF4 bytes here")
+
+    result = attempt_one(
+        url="s3://bucket/dir/a.hdf", family=FormatFamily.HDF4, store=store, timeout_s=5
+    )
+
+    assert store.requested == ["dir/a.hdf"]
+    assert seen["url"].startswith("file://")
+    assert seen["bytes"] == b"HDF4 bytes here"
+    assert result.parse_success is True
+    assert not os.path.exists(seen["path"]), "the local copy is removed afterwards"
+
+
+def test_a_failed_whole_file_fetch_is_recorded_as_a_parse_failure(monkeypatch):
+    class Refusing:
+        def get(self, path):
+            raise PermissionError("403 Forbidden")
+
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.dispatch_parser", lambda family, **_: MagicMock()
+    )
+    result = attempt_one(
+        url="s3://bucket/a.hdf", family=FormatFamily.HDF4, store=Refusing(), timeout_s=5
+    )
+    assert result.parse_success is False
+    assert result.parse_error_type == "PermissionError"
+    assert "403" in result.parse_error_message
+
+
+def test_other_formats_from_a_live_store_are_not_fetched_whole(monkeypatch):
+    store = _LiveStore(b"x")
+    calls = _recording_parser(monkeypatch, MagicMock(name="ManifestStore"))
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt._build_registry", lambda store, url: object()
+    )
+    attempt_one(
+        url="s3://bucket/a.nc", family=FormatFamily.NETCDF4, store=store, timeout_s=5
+    )
+    assert store.requested == []
+    assert calls["url"] == "s3://bucket/a.nc"
+
+
+# --- The parser follows the file, not only the collection's declared format ---
+
+
+def _pending_family(tmp_path, *, collection_family: str, url: str) -> str:
+    from datetime import datetime, timezone
+
+    from tests.conftest import make_collection, make_granule, make_state
+    from vzc.pipeline._attempt import _pending_attempts
+
+    state = make_state(
+        collections=[make_collection("C1", format_family=collection_family)],
+        granules=[
+            make_granule("C1", "G1", s3_url=url, sampled_at=datetime.now(timezone.utc))
+        ],
+    )
+    (row,) = _pending_attempts(state, "direct", tmp_path)
+    return row["format_family"]
+
+
+def test_a_geotiff_in_a_collection_declared_hdf5_is_read_as_geotiff(tmp_path):
+    """OPERA RTC: CMR says HDF5, the data file is a GeoTIFF."""
+    family = _pending_family(tmp_path, collection_family="HDF5", url="s3://b/G1_VH.tif")
+    assert family == "GeoTIFF"
+
+
+def test_netcdf4_and_hdf5_keep_the_collections_family(tmp_path):
+    """A .h5 file in a netCDF-4 collection is not a change of parser."""
+    family = _pending_family(tmp_path, collection_family="NetCDF4", url="s3://b/G1.h5")
+    assert family == "NetCDF4"
+
+
+def test_a_file_with_no_known_extension_keeps_the_collections_family(tmp_path):
+    family = _pending_family(tmp_path, collection_family="HDF4", url="s3://b/G1.dat")
+    assert family == "HDF4"
+
+
+# --- GeoTIFF: the full-resolution image, not its overviews -------------------
+
+
+def test_geotiff_is_read_at_full_resolution_by_default():
+    """A COG holds reduced-resolution overviews beside the image. Read flat,
+    they share dimension names at different sizes and nothing opens."""
+    assert dispatch_parser(FormatFamily.GEOTIFF)._ifd == 0
+
+
+def test_an_override_can_choose_another_image_in_a_geotiff():
+    assert dispatch_parser(FormatFamily.GEOTIFF, kwargs={"ifd": 2})._ifd == 2
+    assert dispatch_parser(FormatFamily.GEOTIFF, kwargs={"ifd": None})._ifd is None
+
+
+# --- Archived objects are not read --------------------------------------------
+
+
+class _DirectCache:
+    """A direct-mode cache double that has credentials to offer."""
+
+    def get_store(self, *, provider, url, credentials_endpoint=None):
+        return object()
+
+    def fsspec_s3_options(self, provider, credentials_endpoint=None, url=None):
+        return {"key": "k", "secret": "s", "token": "t"}
+
+
+def _attempt_through_cache(monkeypatch, archive_status):
+    from vzc.pipeline._attempt import GranuleInfo, SingleGranuleAttempt
+
+    read = {"n": 0}
+
+    def fake_attempt_one(**kwargs):
+        read["n"] += 1
+        return "attempted"
+
+    monkeypatch.setattr("vzc.pipeline._attempt.attempt_one", fake_attempt_one)
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.s3_archive_status", lambda url, options: archive_status
+    )
+    result = SingleGranuleAttempt(
+        granule=GranuleInfo(
+            url="s3://bucket/a.nc",
+            family=FormatFamily.NETCDF4,
+            collection_concept_id="C1",
+            granule_concept_id="G1",
+            daac="D",
+            provider="P",
+        ),
+        cache=_DirectCache(),
+    ).run()
+    return result, read["n"]
+
+
+def test_a_granule_in_an_archive_tier_is_recorded_and_not_read(monkeypatch):
+    result, reads = _attempt_through_cache(monkeypatch, "DEEP_ARCHIVE_ACCESS")
+    assert reads == 0
+    assert result.parse_success is False
+    assert result.parse_error_type == "ArchivedObject"
+    assert "DEEP_ARCHIVE_ACCESS" in result.parse_error_message
+    assert result.collection_concept_id == "C1"
+    assert result.granule_concept_id == "G1"
+    assert result.format_family == "NetCDF4"
+
+
+def test_a_granule_not_in_an_archive_tier_is_read_as_usual(monkeypatch):
+    result, reads = _attempt_through_cache(monkeypatch, None)
+    assert reads == 1
+    assert result == "attempted"

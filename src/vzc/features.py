@@ -214,6 +214,10 @@ _NOT_ASSESSED_LABELS: dict[Bucket, str] = {
     Bucket.SAMPLE_INVALID: "Not assessed: the sampled granule had no usable link",
     Bucket.AUTH_UNAVAILABLE: "Not assessed: no credentials for the provider",
     Bucket.NOT_PREFETCHED: "Not assessed: the granule was not in the cache",
+    Bucket.ARCHIVED: (
+        "Not assessed: the granule is in an S3 archive tier and has to be "
+        "restored before it can be read"
+    ),
 }
 
 _PHASE_GROUP = {"parse": FeatureGroup.READ, "dataset": FeatureGroup.OPEN}
@@ -345,25 +349,33 @@ def required_features(
                 FeatureStatus.NOT_ASSESSED,
             )
         )
+    elif (
+        dataset_ok
+        and cube.kinds_checked
+        and DifferenceKind.DIM_SIZE_DIFFERS not in cube.kinds_checked
+    ):
+        # The granules were compared, but more than one dimension varied, so
+        # no join axis was chosen and the checks that need one did not run.
+        # This holds whatever else was found: a sample that mixes regions or
+        # product variants is not evidence about any one of them.
+        add(
+            Feature(
+                "assess:join-ambiguous-axis",
+                FeatureGroup.ASSESS,
+                "Not assessed: more than one dimension varies between the "
+                "sampled granules, so they were not lined up",
+                FeatureStatus.NOT_ASSESSED,
+            )
+        )
     elif dataset_ok and cube.remedy_tier is None and not cube.differences:
-        if cube.reason.startswith("ambiguous concat dim"):
-            add(
-                Feature(
-                    "assess:join-ambiguous-axis",
-                    FeatureGroup.ASSESS,
-                    "Not assessed: more than one dimension varies between granules",
-                    FeatureStatus.NOT_ASSESSED,
-                )
+        add(
+            Feature(
+                "assess:join-one-granule",
+                FeatureGroup.ASSESS,
+                "Not assessed: fewer than two granules to compare",
+                FeatureStatus.NOT_ASSESSED,
             )
-        else:
-            add(
-                Feature(
-                    "assess:join-one-granule",
-                    FeatureGroup.ASSESS,
-                    "Not assessed: fewer than two granules to compare",
-                    FeatureStatus.NOT_ASSESSED,
-                )
-            )
+        )
 
     order = list(FeatureGroup)
     return sorted(features.values(), key=lambda f: order.index(f.group))

@@ -24,6 +24,7 @@ from vzc.state._io import (
     save_state,
     upsert_granules,
 )
+from vzc.core.formats import FormatFamily, classify_format
 from vzc.core.types import SampleCollection
 
 
@@ -44,9 +45,88 @@ def _first_url(g: DataGranule, *, access: str) -> str | None:
     return None
 
 
-def _extract_urls(g: DataGranule) -> tuple[str | None, str | None]:
+_HDF5_FAMILIES = {FormatFamily.NETCDF4, FormatFamily.HDF5}
+
+
+_SIZE_UNITS = {"KB": 1e3, "MB": 1e6, "GB": 1e9, "TB": 1e12}
+
+
+def _file_sizes(g: DataGranule) -> dict[str, int]:
+    """``{file name: bytes}`` for the files CMR lists in the granule."""
+    sizes: dict[str, int] = {}
+    try:
+        info = g["umm"]["DataGranule"]["ArchiveAndDistributionInformation"]
+    except (KeyError, TypeError):
+        return sizes
+    for entry in info or []:
+        for item in [entry, *(entry.get("Files") or [])]:
+            name = item.get("Name")
+            try:
+                if item.get("SizeInBytes"):
+                    size = int(item["SizeInBytes"])
+                elif item.get("Size"):
+                    unit = _SIZE_UNITS.get(str(item.get("SizeUnit", "MB")).upper(), 1e6)
+                    size = int(float(item["Size"]) * unit)
+                else:
+                    continue
+            except (TypeError, ValueError):
+                continue
+            if name:
+                sizes[str(name)] = size
+    return sizes
+
+
+def _link_name(link: str) -> str:
+    return link.rstrip("/").rsplit("/", 1)[-1]
+
+
+def _matching_url(g: DataGranule, *, access: str, family: str | None) -> str | None:
+    """The granule's data link for `access`, when it lists several files.
+
+    A granule can list several files (OPERA RTC lists GeoTIFFs, an XML record
+    and an HDF5 file), and the first link is not always the data. The choice
+    is made among links whose extension is an array format the survey reads:
+
+    1. when CMR gives file sizes for more than one of them, the largest. The
+       format a collection declares is not reliable here: OPERA RTC declares
+       HDF5, and its ``.h5`` is 100 KB of metadata beside megabytes of
+       GeoTIFF imagery;
+    2. otherwise one in the collection's declared format, counting netCDF-4
+       and HDF5 as one family, since netCDF-4 files are HDF5 files;
+    3. otherwise the first link, as before.
+    """
+    links = list(g.data_links(access=access) or [])
+    if not links:
+        return None
+    arrays = [link for link in links if classify_format(None, link) is not None]
+
+    sizes = _file_sizes(g)
+    sized = [link for link in arrays if _link_name(link) in sizes]
+    if len(sized) > 1:
+        return max(sized, key=lambda link: sizes[_link_name(link)])
+
+    try:
+        wanted = FormatFamily(family) if family else None
+    except ValueError:
+        wanted = None
+    if wanted is not None:
+        for link in arrays:
+            found = classify_format(None, link)
+            if found is wanted or (
+                found in _HDF5_FAMILIES and wanted in _HDF5_FAMILIES
+            ):
+                return link
+    return links[0]
+
+
+def _extract_urls(
+    g: DataGranule, family: str | None = None
+) -> tuple[str | None, str | None]:
     """Return ``(s3_url, https_url)`` for the granule, regardless of run mode."""
-    return _first_url(g, access="direct"), _first_url(g, access="external")
+    return (
+        _matching_url(g, access="direct", family=family),
+        _matching_url(g, access="external", family=family),
+    )
 
 
 def _granule_format(g: DataGranule) -> str | None:
@@ -97,7 +177,13 @@ def _granule_dict(g: DataGranule) -> dict[str, Any]:
     return {"meta": g["meta"], "umm": g["umm"]}
 
 
-def _extract_size(g: DataGranule) -> int | None:
+def _extract_size(g: DataGranule, url: str | None = None) -> int | None:
+    """Size of the sampled file: the one at `url` when CMR lists it by name,
+    else the first size the granule gives."""
+    if url:
+        named = _file_sizes(g).get(_link_name(url))
+        if named:
+            return named
     try:
         info = g["umm"]["DataGranule"]["ArchiveAndDistributionInformation"]
         for i in info:
@@ -220,7 +306,7 @@ def sample_one_collection(
         )
         if g is None:
             continue
-        s3_url, https_url = _extract_urls(g)
+        s3_url, https_url = _extract_urls(g, coll.get("format_family"))
         rows.append(
             GranuleRow(
                 collection_concept_id=concept_id,
@@ -232,7 +318,7 @@ def sample_one_collection(
                 ),
                 stratification_bin=bin_index,
                 n_total_at_sample=n_total,
-                size_bytes=_extract_size(g),
+                size_bytes=_extract_size(g, s3_url or https_url),
                 sampled_at=now,
                 umm_json=_granule_dict(g),
             )
@@ -249,6 +335,7 @@ def _sample_collection_view(coll: CollectionRow) -> SampleCollection:
         daac=coll.daac,
         skip_reason=coll.skip_reason,
         has_cloud_opendap=coll.has_cloud_opendap,
+        format_family=coll.format_family,
     )
 
 
@@ -287,6 +374,10 @@ def sample(*, n_bins: int = 5) -> int:
             coll.concept_id,
             coll.daac or coll.provider or "?",
         )
+        if coll.num_granules is None and rows:
+            # discover does not ask CMR for granule counts; the sampler just
+            # did. Keep it: the report weights collections by it.
+            coll.num_granules = rows[0].n_total_at_sample or None
         new_granules.extend(rows)
         total += len(rows)
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import tempfile
 import threading
 import time
 import traceback
@@ -32,7 +33,12 @@ from vzc.pipeline._overrides import (
     apply_to_dataset_call,
     apply_to_datatree_call,
 )
-from vzc.pipeline._stores import AuthUnavailable, ReadOnlyCacheStore, StoreCache
+from vzc.pipeline._stores import (
+    AuthUnavailable,
+    ReadOnlyCacheStore,
+    StoreCache,
+    s3_archive_status,
+)
 from vzc.state._io import SurveyState
 
 _LOG = logging.getLogger(__name__)
@@ -141,6 +147,11 @@ def dispatch_parser(
     if family is FormatFamily.ZARR:
         return ZarrParser(**kw)
     if family is FormatFamily.GEOTIFF:
+        # A cloud-optimized GeoTIFF holds reduced-resolution overviews beside
+        # the image. Read together they share dimension names at different
+        # sizes, and neither a Dataset nor a DataTree opens. The image is the
+        # data, so read it alone unless an override asks otherwise.
+        kw.setdefault("ifd", 0)
         return VirtualTIFF(**kw)
     return None
 
@@ -268,21 +279,48 @@ class SingleGranuleAttempt:
                     attempted_at=datetime.now(timezone.utc),
                 )
 
+        # S3 credentials in the form fsspec and botocore take: for the archive
+        # check below, and for parsers that open files with fsspec. None
+        # outside direct mode, and for cache doubles that predate this.
         fsspec_storage_options: dict[str, str] | None = None
-        if (
-            self.granule.family in FSSPEC_FAMILIES
-            and self.cache is not None
-            and self.granule.provider
-        ):
-            fsspec_storage_options = self.cache.fsspec_s3_options(
-                self.granule.provider,
-                url=self.granule.url,
-                **(
-                    {"credentials_endpoint": self.granule.s3_credentials_endpoint}
-                    if self.granule.s3_credentials_endpoint
-                    else {}
+        offers_credentials = getattr(self.cache, "fsspec_s3_options", None)
+        if offers_credentials is not None and self.granule.provider:
+            try:
+                fsspec_storage_options = offers_credentials(
+                    self.granule.provider,
+                    url=self.granule.url,
+                    **(
+                        {"credentials_endpoint": self.granule.s3_credentials_endpoint}
+                        if self.granule.s3_credentials_endpoint
+                        else {}
+                    ),
+                )
+            except Exception:
+                # A parser that needs them cannot go on without them. For
+                # the rest they only serve the archive check, which is
+                # best-effort; the store already has what it needs to read.
+                if self.granule.family in FSSPEC_FAMILIES:
+                    raise
+
+        # An object in an S3 archive tier cannot be read until it is restored.
+        # Ask with a HEAD request first, which does not count as access, and
+        # record the granule as unread instead of failing on it.
+        archived = s3_archive_status(self.granule.url, fsspec_storage_options)
+        if archived:
+            return AttemptResult(
+                collection_concept_id=self.granule.collection_concept_id,
+                granule_concept_id=self.granule.granule_concept_id,
+                daac=self.granule.daac,
+                format_family=self.granule.family.value,
+                parse_error_type="ArchivedObject",
+                parse_error_message=(
+                    f"object is in the {archived} tier of S3 Intelligent-Tiering "
+                    "and has to be restored before it can be read"
                 ),
+                attempted_at=datetime.now(timezone.utc),
             )
+        if self.granule.family not in FSSPEC_FAMILIES:
+            fsspec_storage_options = None
 
         read_check_path: Path | None = None
         if self.read_check and isinstance(store, ReadOnlyCacheStore):
@@ -348,17 +386,37 @@ def attempt_one(
         return result
 
     result.parser = type(parser).__name__
-    if family in FSSPEC_FAMILIES and isinstance(store, ReadOnlyCacheStore):
-        # fsspec cannot read through the cache store, so point the parser at
-        # the cached file itself. The references it writes are then local,
-        # which is all the survey needs from them.
+    scratch: tempfile.TemporaryDirectory[str] | None = None
+    if family in FSSPEC_FAMILIES:
+        # These parsers open the file with fsspec and read it in many small
+        # requests. They are given a local file instead: the cached one in
+        # external mode, or a copy fetched whole from the live store. In
+        # region the whole-file fetch takes about a second, where parsing
+        # one MOD09GA granule through S3 took 54 s and another passed 180 s.
+        # The references the parser writes are then local paths, which is
+        # all the survey needs from them.
         from urllib.parse import urlparse
 
         from obstore.store import LocalStore
 
-        cached = store.cached_file(urlparse(url).path.lstrip("/"))
-        url = cached.as_uri()
-        store = LocalStore(prefix=str(cached.parent))
+        path = urlparse(url).path.lstrip("/")
+        if isinstance(store, ReadOnlyCacheStore):
+            local = store.cached_file(path)
+        else:
+            scratch = tempfile.TemporaryDirectory(prefix="vzc-")
+            local = Path(scratch.name) / (Path(path).name or "granule")
+            try:
+                with local.open("wb") as f:
+                    for chunk in store.get(path).stream(min_chunk_size=8 * 1024 * 1024):
+                        f.write(bytes(chunk))
+            except BaseException as exc:
+                scratch.cleanup()
+                result.parse_error_type = type(exc).__name__
+                result.parse_error_message = _truncate(str(exc), 2048)
+                result.parse_error_traceback = _truncate(traceback.format_exc(), 4096)
+                return result
+        url = local.as_uri()
+        store = LocalStore(prefix=str(local.parent))
     registry = _build_registry(store, url)
 
     # Shared state written by the worker thread only.
@@ -538,6 +596,8 @@ def attempt_one(
             result.read_checked = False
             result.read_error = _truncate(f"{type(exc).__name__}: {exc}", 2048)
 
+    if scratch is not None:
+        scratch.cleanup()
     return result
 
 
@@ -653,6 +713,34 @@ class ResultWriter:
             self._flush(daac)
 
 
+_HDF5_FAMILIES = {FormatFamily.NETCDF4, FormatFamily.HDF5}
+
+
+def _family_for(collection_family: str | None, url: str | None) -> str | None:
+    """The format family to parse a sampled file as.
+
+    Normally the collection's. When the file's own extension names a
+    different kind of format, the file wins: a collection can declare one
+    format and keep its data in another (OPERA RTC declares HDF5 and holds
+    its imagery in GeoTIFFs). netCDF-4 and HDF5 are one kind, so a ``.h5``
+    file in a netCDF-4 collection changes nothing.
+    """
+    from vzc.core.formats import classify_format
+
+    by_extension = classify_format(None, url) if url else None
+    if by_extension is None or collection_family is None:
+        return collection_family
+    try:
+        declared = FormatFamily(collection_family)
+    except ValueError:
+        return collection_family
+    if by_extension is declared or (
+        by_extension in _HDF5_FAMILIES and declared in _HDF5_FAMILIES
+    ):
+        return collection_family
+    return by_extension.value
+
+
 def s3_credentials_endpoint(collection: Any) -> str | None:
     """The collection's own S3 credentials endpoint.
 
@@ -690,14 +778,15 @@ def _pending_attempts(
     out: list[PendingGranule] = []
     for g in pending:
         coll = coll_by_id[g.collection_concept_id]
+        data_url = g.url_for(access)
         out.append(
             PendingGranule(
                 collection_concept_id=g.collection_concept_id,
                 granule_concept_id=g.granule_concept_id,
-                data_url=g.url_for(access),
+                data_url=data_url,
                 daac=coll.daac,
                 provider=coll.provider,
-                format_family=coll.format_family,
+                format_family=_family_for(coll.format_family, data_url),
                 s3_credentials_endpoint=s3_credentials_endpoint(coll),
             )
         )

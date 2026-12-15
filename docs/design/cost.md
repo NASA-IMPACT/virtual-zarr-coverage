@@ -6,7 +6,7 @@ Every run is costed three ways:
 
 - **hours**, on one machine working through the granules in turn;
 - **cost to the executor**, the compute and storage whoever runs the survey pays for;
-- **cost to the data provider**, the requests and data transfer billed to the account that holds the archive.
+- **cost to the data provider**, billed to the account that holds the archive: requests, data transfer out, and the extra storage charged when a read moves an object to a dearer storage tier.
 
 Dollar figures are at market rates: public list prices, listed under [Rates used](#rates-used). They are not what anyone was billed.
 
@@ -14,8 +14,8 @@ The numbers are estimates made on 2026-12-04, from a CMR inventory taken on 2026
 
 ## The short version
 
-- **In us-west-2 a full run is cheap for everyone.** Every array-like collection at 5 granules each takes about 26 hours on one machine and costs the executor about $2.65 and the data provider about $0.40.
-- **Outside AWS the same run costs the data provider about $740** in data transfer, takes about three weeks, and costs the executor about $510, most of it storage for the downloaded granules.
+- **In us-west-2 a full run is cheap for the executor and not free for the data provider.** Every array-like collection at 5 granules each takes about 26 hours on one machine and costs the executor about $2.65. It costs the data provider up to about $300, nearly all of it storage: reading an object held in S3 Intelligent-Tiering moves it to the dearest tier for a month.
+- **Outside AWS the same run costs the data provider about $740 more** in data transfer, takes about three weeks, and costs the executor about $510, most of it storage for the downloaded granules.
 - **Running it as Lambda functions cuts 26 hours to about 15 minutes** for about $3.50 instead of $2.65. Three collections have granules too large for a function and still need a machine.
 - **A few collections with very large granules dominate the download.** Outside AWS, skipping granules over 1 GB removes about 70% of the volume and 3% of the collections.
 - **Adding collections buys coverage quickly at first.** The 1,000 most-used collections are 90% of recorded use.
@@ -84,11 +84,13 @@ This charges every run for moving the whole granule. Outside AWS that is what ha
 
 In region, `--access direct` does something else: the parser reads only the parts of a file it asks for, in many small requests. That moves less data, but it is not always faster. Measured on the same JupyterHub, parsing through the store took about 0.5 s for a 28 MB IMERG granule, close to what this model gives, and about 20 s for a 505 MB MERRA-2 granule, where fetching the whole file and parsing it locally would take about 6 s. Two collections are too few to model from: if every granule took 0.5 s the full N=5 run would be 4 hours, and if every one took 20 s it would be 160. The tables below use transfer plus local parse, which sits between the two and is what a run would cost if it fetched each granule whole.
 
+A first run in region agrees with that. With `--access direct`, 20 granules from ten collections (netCDF-4, HDF5, HDF4 and GeoTIFF, from seven DAACs) took 80 seconds in all, 4.0 s per granule. At that rate the full N=5 run of about 29,000 granules is 32 hours, against the 26 the tables give.
+
 In region, one request stream and parallel 8 MB ranges gave the same rate, so the limit was the machine's network and not S3. A machine with more network would move data faster.
 
 ## In us-west-2
 
-One on-demand machine in the region, reading from the provider's bucket. Data transfer inside a region is free to both sides, so the provider pays only for requests.
+One on-demand machine in the region, reading from the provider's bucket. Data transfer inside a region is free to both sides. The provider pays for requests and, where the archive is in S3 Intelligent-Tiering, for the storage tier each read object moves to.
 
 **Hours**
 
@@ -122,7 +124,56 @@ Transfer is nine-tenths of this: of the 26 hours for every collection at N=5, ab
 | Top 2,000 | $0.07 | $0.18 | $0.36 | $0.89 | $3.54 |
 | All 6,022 | $0.18 | $0.42 | $0.78 | $1.78 | $6.01 |
 
+**Cost to the data provider** (storage tier, if every granule read was in the Archive Instant tier)
+
+| Collections | N=2 | N=5 | N=10 | N=25 | N=100 |
+|---|---:|---:|---:|---:|---:|
+| Top 100 | $3.42 | $8.57 | $17 | $43 | $172 |
+| Top 500 | $13 | $31 | $63 | $156 | $621 |
+| Top 1,000 | $21 | $53 | $106 | $263 | $1,046 |
+| Top 2,000 | $51 | $128 | $255 | $636 | $2,517 |
+| All 6,022 | $131 | $295 | $550 | $1,258 | $4,246 |
+
+This is the larger of the provider's two costs by a wide margin, and it is an upper bound. See [Storage tiers](#storage-tiers) for what it assumes.
+
 `--read-check` is not available in this mode: it compares against a local copy of the granule.
+
+## Storage tiers
+
+Most of NASA's cloud archive is held in S3 Intelligent-Tiering. An object there sits in one of three tiers that can be read at once, and S3 moves it between them by how recently it was read:
+
+| Tier | When an object is in it | Storage price per GB-month |
+|---|---|---:|
+| Frequent Access | read in the last 30 days | $0.023 |
+| Infrequent Access | not read for 30 days | $0.0125 |
+| Archive Instant Access | not read for 90 days | $0.004 |
+
+Reading an object costs nothing at the time. It moves the object back to Frequent Access, where it stays for 30 days, then Infrequent Access for 60 more, before it returns to Archive Instant. The provider pays the difference in storage over those months:
+
+- about $0.036 for each gigabyte read from Archive Instant Access;
+- about $0.011 for each gigabyte read from Infrequent Access;
+- nothing for an object already in Frequent Access.
+
+Four things follow for the survey.
+
+**The charge is on the whole object, whatever part of it is read.** A read of a megabyte of metadata from a one-gigabyte granule is taken here to move the whole gigabyte. AWS documents which operations count as access and does not single out range reads, so this is an inference. It means `--access direct`, which reads little, costs the provider the same here as fetching each granule whole.
+
+**The table above is a ceiling.** It prices every granule as if it were in Archive Instant Access. The survey samples evenly across each collection's revisions, so most of what it reads is likely to be old and seldom read, but some will be warmer. Priced at the Infrequent Access rate throughout, each figure is about 30% of what is shown.
+
+**The tier of an object cannot be seen by a reader.** A HEAD request reports the storage class as Intelligent-Tiering, and says so if the object is in one of the two opt-in archive tiers. It does not say which of the three tiers above it is in. Only the bucket owner can see that, per object in an S3 Inventory report or in total in storage metrics. A HEAD request does not count as access and moves nothing.
+
+**The same cost applies outside AWS.** A download is a read. It is in addition to the data-transfer cost in the tables below.
+
+Ways to keep it down:
+
+- **Run a fixed sample.** A locked sample reads the same granules on every run. Reading them again within 30 days costs the provider almost nothing more; a fresh sample pays in full each time.
+- **Keep a granule size limit.** The largest granules dominate this cost as they do downloads. With a 1 GB limit, the full N=5 run is about $86 at the ceiling instead of $295.
+- **Prefer breadth to depth.** Five times the granules per collection is five times this cost.
+- **Ask the provider.** With an inventory report, a sample can be drawn from objects that are already in Frequent Access.
+
+### Archive tiers
+
+Intelligent-Tiering also has two opt-in archive tiers. An object in one cannot be read until it has been restored, which takes hours. In direct mode the survey makes a HEAD request before each read; an object in an archive tier is recorded as not assessed and is not read. None was met in the first runs in region.
 
 ## One machine or many functions
 
@@ -139,7 +190,7 @@ The hours above are for one machine working through granules in turn. The work d
 | All 6,022, N=25 | 113 h, $11 | 15 min, $12 | 17 min, $34 |
 | All 6,022, N=100 | 386 h, $39 | 20 min, $40 | 61 min, $122 |
 
-The Lambda figures are for 2 GB functions with 10 GB of scratch disk and an assumed 5 s start-up each. The data provider's cost is the same in every column: the same bytes are read.
+The Lambda figures are for 2 GB functions with 10 GB of scratch disk and an assumed 5 s start-up each. The data provider's cost is the same in every column: the same objects are read.
 
 What the table says:
 
@@ -157,7 +208,7 @@ What it leaves out:
 
 ## Outside AWS
 
-Each sampled granule is downloaded whole by `prefetch` and parsed from disk. The executor's cost is a comparable machine at the same hourly rate plus block storage for the downloaded granules for the length of the run. The provider's cost is the data leaving their bucket for the internet.
+Each sampled granule is downloaded whole by `prefetch` and parsed from disk. The executor's cost is a comparable machine at the same hourly rate plus block storage for the downloaded granules for the length of the run. The provider's cost below is the data leaving their bucket for the internet. The [storage tier](#storage-tiers) cost of reading each object is on top of it, in the same amounts as in region.
 
 **Gigabytes downloaded**, which is also the disk the cache needs:
 
@@ -226,17 +277,19 @@ The collections skipped are not a random 3%: they include large, heavily used pr
 
 | Aim | Run | Hours | Executor | Data provider |
 |---|---|---:|---:|---:|
-| A first look from a laptop | Top 100, N=2, 1 GB limit, outside AWS | 1.4 | $0.15 | $2 |
-| Most of what people use, from outside AWS | Top 1,000, N=2, 1 GB limit, outside AWS | 11 | $1.26 | $15 |
-| Every array collection, from outside AWS | All, N=5, outside AWS | 509 | $509 | $738 |
-| Every array collection | All, N=5, in region | 26 | $2.65 | $0.42 |
-| The same, in a quarter of an hour | All, N=5, in region, Lambda per collection | 0.25 | $3.51 | $0.42 |
-| A deeper look at the most-used | Top 500, N=25, in region | 14 | $1.36 | $0.22 |
-| Every array collection, in depth | All, N=25, in region | 113 | $11 | $1.78 |
+| A first look from a laptop | Top 100, N=2, 1 GB limit, outside AWS | 1.4 | $0.15 | $2 + up to $1 |
+| Most of what people use, from outside AWS | Top 1,000, N=2, 1 GB limit, outside AWS | 11 | $1.26 | $15 + up to $6 |
+| Every array collection, from outside AWS | All, N=5, outside AWS | 509 | $509 | $738 + up to $295 |
+| Every array collection | All, N=5, in region | 26 | $2.65 | up to $295 |
+| The same, in a quarter of an hour | All, N=5, in region, Lambda per collection | 0.25 | $3.51 | up to $295 |
+| A deeper look at the most-used | Top 500, N=25, in region | 14 | $1.36 | up to $156 |
+| Every array collection, in depth | All, N=25, in region | 113 | $11 | up to $1,258 |
 
-In region, breadth is cheap enough that there is little reason to stop short of every collection, and the choice between one machine and Lambda is about waiting, not money. Outside AWS, the same full run costs the data provider about 1,750 times as much and the executor about 190 times as much, so anything beyond a first look belongs in region.
+The provider's figures are the storage-tier ceiling, plus data transfer for runs outside AWS; request charges are under a dollar throughout.
 
-The choice that costs everywhere is depth: going from 5 to 100 granules per collection multiplies the run by about 15 and still finds a 1-in-1,000 odd granule only one time in ten. Depth is better spent on the collections where a first pass found something.
+In region, the executor's cost is small enough that the choice between one machine and Lambda is about waiting, not money. The cost that should set the size of a run is the provider's. Outside AWS, the same full run costs the provider about three and a half times as much and the executor about 190 times as much, so anything beyond a first look belongs in region.
+
+The choice that costs everywhere is depth: going from 5 to 100 granules per collection multiplies the run, and the provider's cost, by about 15 and still finds a 1-in-1,000 odd granule only one time in ten. Depth is better spent on the collections where a first pass found something, and a repeat run is better made on the same granules than on new ones.
 
 ## Rates used
 
@@ -250,6 +303,7 @@ Public list prices as found in December 2026. The machine rate is from third-par
 | Lambda requests | $0.20 per million |
 | Lambda scratch disk above 512 MB | $0.0000000309 per GB-second |
 | S3 GET requests | $0.0004 per thousand |
+| S3 Intelligent-Tiering storage | $0.023 (Frequent Access), $0.0125 (Infrequent Access), $0.004 (Archive Instant Access) per GB-month |
 | Data transfer, S3 to compute in the same region | free |
 | Data transfer out to the internet | $0.09 per GB for the first 10 TB a month, then $0.085, $0.07, and $0.05 above 150 TB |
 
@@ -266,9 +320,12 @@ Spot machines are listed at a little under 40% of the on-demand rate, and Arm La
 | Transfer rate outside AWS, 4.5 MB/s | Four granules of 33 to 84 MB fetched from one workstation | One connection on one day. A second test a day later gave 8 to 13 MB/s, so the outside-AWS hours may be half what the tables show. Scale them by your own rate. |
 | Transfer rate in region, 97 MB/s | Two 505 MB and two 28 MB granules read from a JupyterHub in us-west-2 on 2026-12-04, as one stream and as parallel 8 MB ranges | Four files from one provider on one machine. Both methods gave 96 to 99 MB/s once warm, which points to the machine's network as the limit. The Lambda figures assume a function gets the same rate, which has not been measured. |
 | Parse time through the store in region, 0.5 s and about 20 s | The same four granules | Not used in the tables; see [How time is estimated](#how-time-is-estimated). |
+| Whole-run rate in region, 4.0 s per granule | One `attempt --access direct` run of 20 granules from ten collections on the same JupyterHub | A check on the tables, not an input to them. Ten collections chosen to cover every access path, so not a typical mix. |
 | Read-check time, 0.13 s per MB | Two granules | Indicative only. |
 | Lambda start-up, 5 s; memory, 2 GB | Assumed | Not measured. Start-up decides how much more per-granule functions cost than per-collection ones. |
 | Lambda limits: 15 minutes, 10 GB scratch disk, 1,000 at once | AWS's published quotas | The concurrency limit is adjustable and lower for new accounts. |
+| Storage tier of the granules read | Assumed: all in Archive Instant Access | **Not known.** Only the bucket owner can see it. The figures are a ceiling. |
+| Whether a range read moves the whole object to Frequent Access | Inferred from AWS's list of operations that count as access | Not confirmed by AWS documentation or by test. If only the bytes read were charged, direct mode would cost the provider far less than shown. |
 | Prices | See [Rates used](#rates-used) | List prices from third-party listings, not a provider's actual rates. |
 
 The grids assume every sampled granule is attempted once. They leave out retries, timeouts, CMR's own costs, and the collections `discover` skips as non-array formats.

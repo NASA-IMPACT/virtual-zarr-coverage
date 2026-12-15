@@ -80,6 +80,22 @@ from vzc.core.taxonomy import Bucket, classify
             Bucket.NON_NUMERIC_ATTRIBUTE,
         ),
         ("AssertionError", "", Bucket.PARSER_ASSERTION),
+        (
+            "OSError",
+            "Unable to synchronously open file (file signature not found)",
+            Bucket.CANT_OPEN_FILE,
+        ),
+        (
+            "ArchivedObject",
+            "object is in the DEEP_ARCHIVE_ACCESS tier",
+            Bucket.ARCHIVED,
+        ),
+        # What S3 answers when an archived object is read without the check.
+        (
+            "GenericError",
+            "InvalidObjectState: The operation is not valid for the object's access tier",
+            Bucket.ARCHIVED,
+        ),
         # A KeyError for anything else stays unclassified.
         ("KeyError", "'science'", Bucket.OTHER),
     ],

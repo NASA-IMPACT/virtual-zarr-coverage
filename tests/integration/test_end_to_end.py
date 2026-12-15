@@ -1,6 +1,11 @@
-"""Live integration tests. Require EDL credentials in ~/.netrc.
+"""Live integration tests. Require EDL credentials in ~/.netrc and network.
 
-Run with: uv run pytest -m integration -v
+They are not part of a plain ``pytest`` run. Run them with:
+
+    uv run pytest -m integration -v
+
+``test_pilot_three_collections`` reads granules directly from S3, so it also
+needs compute in AWS us-west-2.
 """
 
 from __future__ import annotations
@@ -22,25 +27,24 @@ def edl_available() -> bool:
     return True
 
 
-def test_pilot_three_collections(edl_available, tmp_path):
+def test_pilot_three_collections(edl_available, tmp_path, monkeypatch):
     """Run the full pipeline on 3 collections. Smoke-level assertion."""
-    from vzc.pipeline._attempt import _run_attempt
-    from vzc.db_session import SurveySession
     from vzc.cmr._discover import discover
-    from vzc.render import render
     from vzc.cmr._sample import sample
+    from vzc.pipeline._attempt import attempt
+    from vzc.render import render
 
-    state_path = tmp_path / "state.json"
-    results = tmp_path / "r"
-    out = tmp_path / "report.md"
+    # Every phase reads and writes paths relative to the working directory.
+    monkeypatch.chdir(tmp_path)
 
-    discover(state_path, limit=3)
-    sample(state_path, n_bins=2)
-    session = SurveySession.from_state_path(state_path, access="direct")
-    _run_attempt(session, results, timeout_s=90, skip_override_validation=True)
-    render(session, results, out)
+    discover(top=3)
+    sample(n_bins=2)
+    attempted = attempt(access="direct", timeout_s=180)
+    render()
 
-    assert out.exists()
-    text = out.read_text()
+    assert attempted > 0
+    report = tmp_path / "docs" / "results" / "index.md"
+    assert report.exists()
+    text = report.read_text()
     assert "## Overview" in text
-    assert "Per-collection verdicts" in text
+    assert "## What each collection needs" in text

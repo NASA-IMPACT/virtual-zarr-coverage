@@ -37,6 +37,7 @@ class Bucket(StrEnum):
     SAMPLE_INVALID = "SAMPLE_INVALID"
     AUTH_UNAVAILABLE = "AUTH_UNAVAILABLE"
     NOT_PREFETCHED = "NOT_PREFETCHED"
+    ARCHIVED = "ARCHIVED"
     AMBIGUOUS_ARRAY_TRUTH = "AMBIGUOUS_ARRAY_TRUTH"
     CONFLICTING_DIM_SIZES = "CONFLICTING_DIM_SIZES"
     UNDEFINED_FILL_VALUE = "UNDEFINED_FILL_VALUE"
@@ -56,6 +57,15 @@ _RULES: list[tuple[re.Pattern | None, re.Pattern | None, Bucket]] = [
     (re.compile(r"NoParserAvailable"), None, Bucket.NO_PARSER),
     (re.compile(r"SampleInvalid"), None, Bucket.SAMPLE_INVALID),
     (re.compile(r"NotPrefetched"), None, Bucket.NOT_PREFETCHED),
+    # An object in an S3 archive tier: found by the HEAD check before a read,
+    # or reported by S3 when one is read anyway. Ahead of the 403 rule, since
+    # S3 answers such a read with a 403.
+    (re.compile(r"ArchivedObject"), None, Bucket.ARCHIVED),
+    (
+        None,
+        re.compile(r"InvalidObjectState|not valid for the object's access tier", re.I),
+        Bucket.ARCHIVED,
+    ),
     (re.compile(r"TimeoutError"), None, Bucket.TIMEOUT),
     (
         None,
@@ -105,7 +115,10 @@ _RULES: list[tuple[re.Pattern | None, re.Pattern | None, Bucket]] = [
     ),
     (
         None,
-        re.compile(r"not a valid netCDF|valid HDF5|signature of", re.I),
+        re.compile(
+            r"not a valid netCDF|valid HDF5|signature of|file signature not found",
+            re.I,
+        ),
         Bucket.CANT_OPEN_FILE,
     ),
     # Shortfalls seen running the HDF4 parser over NASA HDF4 granules. They

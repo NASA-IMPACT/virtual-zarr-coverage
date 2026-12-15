@@ -107,3 +107,6 @@ class SampleCollection(TypedDict):
     daac: str | None
     skip_reason: str | None
     has_cloud_opendap: bool
+    # The collection's format family, used to pick the data file among a
+    # granule's links when it has several.
+    format_family: NotRequired[str | None]

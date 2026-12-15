@@ -254,3 +254,78 @@ def test_make_https_store_without_a_token_is_an_auth_failure(monkeypatch):
     )
     with pytest.raises(AuthUnavailable, match="bearer token"):
         make_https_store("https://host.example/path/file.nc")
+
+
+# --- Archive tiers ------------------------------------------------------------
+#
+# S3 Intelligent-Tiering has two opt-in archive tiers. An object in one cannot
+# be read until it is restored, which takes hours. A HEAD request shows the
+# tier and, unlike a read, does not move the object to a dearer tier.
+
+_OPTIONS = {"key": "k", "secret": "s", "token": "t"}
+
+
+def test_archive_status_is_read_from_a_head_request():
+    from vzc.pipeline._stores import s3_archive_status
+
+    asked = {}
+
+    def head(bucket, key, options):
+        asked.update(bucket=bucket, key=key, options=options)
+        return {
+            "StorageClass": "INTELLIGENT_TIERING",
+            "ArchiveStatus": "ARCHIVE_ACCESS",
+        }
+
+    status = s3_archive_status("s3://bucket/dir/a.nc", _OPTIONS, head=head)
+
+    assert status == "ARCHIVE_ACCESS"
+    assert asked == {"bucket": "bucket", "key": "dir/a.nc", "options": _OPTIONS}
+
+
+def test_an_object_in_an_instant_tier_has_no_archive_status():
+    from vzc.pipeline._stores import s3_archive_status
+
+    head = lambda bucket, key, options: {"StorageClass": "INTELLIGENT_TIERING"}  # noqa: E731
+    assert s3_archive_status("s3://bucket/a.nc", _OPTIONS, head=head) is None
+
+
+def test_an_object_being_restored_is_not_reported_as_archived_once_ready():
+    from vzc.pipeline._stores import s3_archive_status
+
+    def restored(bucket, key, options):
+        return {
+            "ArchiveStatus": "DEEP_ARCHIVE_ACCESS",
+            "Restore": 'ongoing-request="false", expiry-date="Fri, 21 Dec 2026 00:00:00 GMT"',
+        }
+
+    def restoring(bucket, key, options):
+        return {
+            "ArchiveStatus": "DEEP_ARCHIVE_ACCESS",
+            "Restore": 'ongoing-request="true"',
+        }
+
+    assert s3_archive_status("s3://b/a.nc", _OPTIONS, head=restored) is None
+    assert s3_archive_status("s3://b/a.nc", _OPTIONS, head=restoring) == (
+        "DEEP_ARCHIVE_ACCESS"
+    )
+
+
+def test_a_failed_head_request_does_not_stop_the_attempt():
+    """The check is a courtesy; the read that follows reports real failures."""
+    from vzc.pipeline._stores import s3_archive_status
+
+    def refused(bucket, key, options):
+        raise PermissionError("403")
+
+    assert s3_archive_status("s3://bucket/a.nc", _OPTIONS, head=refused) is None
+
+
+def test_archive_status_is_only_asked_for_s3_urls():
+    from vzc.pipeline._stores import s3_archive_status
+
+    def head(bucket, key, options):
+        raise AssertionError("no HEAD for a non-S3 URL")
+
+    assert s3_archive_status("https://h/a.nc", _OPTIONS, head=head) is None
+    assert s3_archive_status("s3://bucket/a.nc", None, head=head) is None
