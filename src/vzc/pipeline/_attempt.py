@@ -19,6 +19,7 @@ from virtual_tiff import VirtualTIFF
 from virtualizarr.parsers.dmrpp import DMRPPParser
 from virtualizarr.parsers.fits import FITSParser
 from virtualizarr.parsers.hdf import HDFParser
+from virtualizarr.parsers.hdf4 import HDF4Parser
 from virtualizarr.parsers.netcdf3 import NetCDF3Parser
 from virtualizarr.parsers.zarr import ZarrParser
 
@@ -97,14 +98,40 @@ class AttemptResult:
     read_error: str | None = None
 
 
+# Families whose parser opens the file with fsspec instead of reading through
+# the object-store registry. They are handed a local path in external mode
+# and fsspec credentials in direct mode.
+FSSPEC_FAMILIES = frozenset({FormatFamily.HDF4})
+
+
+class EmptyDataset(Exception):
+    """The granule opened as a Dataset holding no variables at all."""
+
+
+class EmptyDataTree(Exception):
+    """The granule opened as a DataTree in which no group holds a variable."""
+
+
 def dispatch_parser(
     family: FormatFamily,
     kwargs: Mapping[str, Any] | None = None,
+    fsspec_storage_options: Mapping[str, Any] | None = None,
 ) -> Any | None:
-    """Return a freshly-instantiated VirtualiZarr parser, or None if unsupported."""
+    """Return a freshly-instantiated VirtualiZarr parser, or None if unsupported.
+
+    `fsspec_storage_options` are passed on to parsers that open the file with
+    fsspec (see ``FSSPEC_FAMILIES``) and ignored by the rest.
+    """
     kw = dict(kwargs or {})
     if family in (FormatFamily.NETCDF4, FormatFamily.HDF5):
         return HDFParser(**kw)
+    if family is FormatFamily.HDF4:
+        # VirtualiZarr's HDF4 parser drives kerchunk's HDF4 decoder. It is
+        # new and has been exercised on few products, so a failure here is
+        # usually a gap in the parser, and is reported as one.
+        if fsspec_storage_options and "reader_options" not in kw:
+            kw["reader_options"] = {"storage_options": dict(fsspec_storage_options)}
+        return HDF4Parser(**kw)
     if family is FormatFamily.NETCDF3:
         return NetCDF3Parser(**kw)
     if family is FormatFamily.DMRPP:
@@ -116,6 +143,22 @@ def dispatch_parser(
     if family is FormatFamily.GEOTIFF:
         return VirtualTIFF(**kw)
     return None
+
+
+def _has_no_variables(opened: Any) -> bool:
+    """True for an xarray Dataset or DataTree that holds no variable anywhere.
+
+    A parser can return a store with nothing in it without raising (the HDF4
+    parser does for some products). Counting that as a pass would report an
+    unreadable collection as readable.
+    """
+    import xarray as xr
+
+    if isinstance(opened, xr.DataTree):
+        return not any(len(node.variables) for node in opened.subtree)
+    if isinstance(opened, xr.Dataset):
+        return len(opened.variables) == 0
+    return False
 
 
 def _build_registry(store: Any, url: str) -> Any:
@@ -216,6 +259,14 @@ class SingleGranuleAttempt:
                     attempted_at=datetime.now(timezone.utc),
                 )
 
+        fsspec_storage_options: dict[str, str] | None = None
+        if (
+            self.granule.family in FSSPEC_FAMILIES
+            and self.cache is not None
+            and self.granule.provider
+        ):
+            fsspec_storage_options = self.cache.fsspec_s3_options(self.granule.provider)
+
         read_check_path: Path | None = None
         if self.read_check and isinstance(store, ReadOnlyCacheStore):
             from urllib.parse import urlparse
@@ -234,6 +285,7 @@ class SingleGranuleAttempt:
             daac=self.granule.daac,
             override=self.override,
             read_check_path=read_check_path,
+            fsspec_storage_options=fsspec_storage_options,
         )
 
 
@@ -248,6 +300,7 @@ def attempt_one(
     daac: str | None = None,
     override: CollectionOverride | None = None,
     read_check_path: Path | None = None,
+    fsspec_storage_options: Mapping[str, Any] | None = None,
 ) -> AttemptResult:
     """Try to open one granule through both phases. Always returns a result; never raises.
 
@@ -265,7 +318,11 @@ def attempt_one(
         override_applied=not ov.is_empty(),
     )
 
-    parser = dispatch_parser(family, kwargs=ov.parser_kwargs)
+    parser = dispatch_parser(
+        family,
+        kwargs=ov.parser_kwargs,
+        fsspec_storage_options=fsspec_storage_options,
+    )
     if parser is None:
         result.parse_error_type = "NoParserAvailable"
         result.parse_error_message = (
@@ -274,6 +331,17 @@ def attempt_one(
         return result
 
     result.parser = type(parser).__name__
+    if family in FSSPEC_FAMILIES and isinstance(store, ReadOnlyCacheStore):
+        # fsspec cannot read through the cache store, so point the parser at
+        # the cached file itself. The references it writes are then local,
+        # which is all the survey needs from them.
+        from urllib.parse import urlparse
+
+        from obstore.store import LocalStore
+
+        cached = store.cached_file(urlparse(url).path.lstrip("/"))
+        url = cached.as_uri()
+        store = LocalStore(prefix=str(cached.parent))
     registry = _build_registry(store, url)
 
     # Shared state written by the worker thread only.
@@ -326,6 +394,8 @@ def attempt_one(
             try:
                 t = time.monotonic()
                 ds = apply_to_dataset_call(manifest_ref[0], ov.dataset_kwargs)
+                if _has_no_variables(ds):
+                    raise EmptyDataset("the file opened with no variables")
                 result.dataset_duration_s = time.monotonic() - t
                 dataset_ref.append(ds)
                 result.dataset_success = True
@@ -346,6 +416,8 @@ def attempt_one(
             try:
                 t = time.monotonic()
                 dt = apply_to_datatree_call(manifest_ref[0], ov.datatree_kwargs)
+                if _has_no_variables(dt):
+                    raise EmptyDataTree("no group holds a variable")
                 result.datatree_duration_s = time.monotonic() - t
                 datatree_ref.append(dt)
                 result.datatree_success = True

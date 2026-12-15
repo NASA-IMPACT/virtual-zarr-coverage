@@ -198,3 +198,32 @@ def test_download_tolerates_head_failure(tmp_path: Path) -> None:
         tracker=tracker,
     )
     assert written == 7
+
+
+def test_store_cache_gives_fsspec_the_same_s3_credentials(monkeypatch):
+    """For parsers that open files with fsspec instead of the store registry."""
+    from vzc.pipeline._stores import StoreCache
+
+    cache = StoreCache(access="direct")
+    monkeypatch.setattr(
+        cache._s3,
+        "_get_creds",
+        lambda provider: {
+            "accessKeyId": "AKIA",
+            "secretAccessKey": "secret",
+            "sessionToken": "token",
+        },
+    )
+    assert cache.fsspec_s3_options("LPCLOUD") == {
+        "key": "AKIA",
+        "secret": "secret",
+        "token": "token",
+    }
+
+
+def test_store_cache_has_no_fsspec_options_outside_direct_access(tmp_path):
+    from vzc.pipeline._stores import StoreCache
+
+    assert (
+        StoreCache(access="external", cache_dir=tmp_path).fsspec_s3_options("X") is None
+    )

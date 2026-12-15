@@ -453,6 +453,23 @@ class StoreCache:
     _s3: DAACStoreCache = field(default_factory=DAACStoreCache)
     _ro: dict[str, ReadOnlyCacheStore] = field(default_factory=dict)
 
+    def fsspec_s3_options(self, provider: str) -> dict[str, str] | None:
+        """S3 credentials for *provider* in the form fsspec (s3fs) takes.
+
+        Some parsers open the file with fsspec instead of reading through the
+        store registry (the HDF4 parser does, via kerchunk). In direct mode
+        they need the same temporary credentials the ``S3Store`` holds.
+        ``None`` outside direct mode, where such parsers read the cached file.
+        """
+        if self.access != "direct":
+            return None
+        creds = self._s3._get_creds(provider)
+        return {
+            "key": creds["accessKeyId"],
+            "secret": creds["secretAccessKey"],
+            "token": creds["sessionToken"],
+        }
+
     def get_store(self, *, provider: str, url: str) -> "S3Store | ReadableStore":
         """Return a store capable of reading *url* for the given CMR *provider*."""
         parsed = urlparse(url)

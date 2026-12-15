@@ -148,7 +148,7 @@ Parser dispatch (in `attempt.dispatch_parser`):
 | `FITS` | `virtualizarr.parsers.fits.FITSParser` |
 | `ZARR` | `virtualizarr.parsers.zarr.ZarrParser` |
 | `GEOTIFF` | `virtual_tiff.VirtualTIFF` (out-of-tree) |
-| `HDF4` | *(no parser — recorded as `NoParserAvailable`)* |
+| `HDF4` | `HDF4Parser` (reads through kerchunk and fsspec; see [HDF4](#hdf4)) |
 
 ### Phase 4 — Datasetability
 
@@ -332,6 +332,19 @@ return ObjectStoreRegistry({f"{scheme}://{bucket}": store})
 ```
 
 One registry entry per attempt, keyed by `scheme://netloc`. In direct mode the netloc is an S3 bucket; in external mode it is a DAAC HTTPS host. This works because every URL for a given attempt lives under one host / bucket; VirtualiZarr parsers that follow internal references (e.g. DMR++ pointing to a sidecar) within the same host / bucket are naturally covered, but cross-host references are not.
+
+### HDF4
+
+`HDF4Parser` (VirtualiZarr 2.8) is dispatched for the HDF4 family. Three things about it shape how the survey uses it and reads its results.
+
+**It opens the file with fsspec, not through the registry.** The parser drives kerchunk's HDF4 decoder, which takes a URL and fsspec storage options. So for families in `FSSPEC_FAMILIES`:
+
+- with `--access external`, `attempt_one` points the parser at the cached file itself (a `file://` URL and a `LocalStore` for its directory) instead of the granule's HTTPS URL, which fsspec could not read through the cache-only store. The references it writes are then local paths, which is all the survey needs from them;
+- with `--access direct`, `StoreCache.fsspec_s3_options` gives the parser the same temporary S3 credentials the `S3Store` holds, as `reader_options={"storage_options": ...}`.
+
+**It is new and has been exercised on few products.** A parser that fails is a different finding from a format with no parser, and calls for different work. The features view keeps them apart: `NO_PARSER` is *missing*; every other reader failure is *reader needs work*, labelled `<format> reader: <what it lacks>` and kept separate per format family. For HDF4 the expected result across much of the archive is a set of such gaps, and the survey is set up to say which. Six buckets were added from running it on NASA HDF4 granules: `MISSING_DATA_REFERENCES`, `DIMENSION_NAMES_MISMATCH`, `NON_UTF8_TEXT`, `NON_NUMERIC_ATTRIBUTE`, `PARSER_ASSERTION` and `EMPTY_DATASET` (see the [taxonomy](taxonomy.md)).
+
+**It can return a store with nothing in it.** For some products the parser raises nothing and yields no variables. `attempt_one` therefore fails the Dataset phase with `EmptyDataset` when the Dataset has no variables, and the DataTree phase with `EmptyDataTree` when no group holds one. This applies to every parser: a file whose variables all live in child groups now fails as a flat Dataset and passes as a DataTree, where before it passed both.
 
 ### Timeout mechanism
 
@@ -878,7 +891,8 @@ After a survey run, read the "Top 50 Raw Errors in `OTHER`" section of the rende
 - **Timeout leaks threads.** A timed-out worker continues to run in the background until the interpreter exits. The daemon flag ensures eventual cleanup but the leaking thread can still hold sockets, memory, or file descriptors for the rest of the run.
 - **Hierarchical datasets: partial support.** Phase 4b (Datatreeability) captures whether `ManifestStore.to_virtual_datatree()` succeeds, so collections that fail Phase 4a with `CONFLICTING_DIM_SIZES` or similar can still be counted as hierarchical-readable. The Cubability check (Phase 5) still operates on `xr.Dataset` fingerprints only; extending it to per-node `xr.DataTree` fingerprints (picking a representative node, or checking every node) is a future work item.
 - **Fingerprint lossiness.** The per-granule fingerprint records codec *type names* and assumes uniform chunking along each dim. Collections whose per-variable codec parameters or chunking vary in ways not captured by the fingerprint will pass the cubability check but may still fail a real concat. Flagged explicitly as a trust boundary for reviewers.
-- **VirtualiZarr parser coverage.** HDF4 lands in `NoParserAvailable`. VirtualiZarr 2.8 ships an `HDF4Parser`, but it reads through kerchunk and fsspec instead of the object-store registry, so `dispatch_parser` does not route to it yet: the survey's cache-only and credentialed stores would be bypassed.
+- **HDF4 over direct S3 is untested.** The HDF4 parser has been run through the survey on cached files only (`--access external`). In direct mode it is handed the provider's temporary S3 credentials for fsspec; that path is covered by unit tests of the wiring, not by a run in us-west-2.
+- **Parsers not wired in.** `ENVIParser`, `ZippedZarrParser`, and the parsers that read existing reference files or stores (`KerchunkJSONParser`, `KerchunkParquetParser`, `IcechunkParser`). DMR++ sidecars are recorded per granule but not tried as a second route for an HDF5 granule.
 
 ## Open questions for reviewers
 

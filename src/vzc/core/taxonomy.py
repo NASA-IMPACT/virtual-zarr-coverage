@@ -40,6 +40,12 @@ class Bucket(StrEnum):
     AMBIGUOUS_ARRAY_TRUTH = "AMBIGUOUS_ARRAY_TRUTH"
     CONFLICTING_DIM_SIZES = "CONFLICTING_DIM_SIZES"
     UNDEFINED_FILL_VALUE = "UNDEFINED_FILL_VALUE"
+    EMPTY_DATASET = "EMPTY_DATASET"
+    NON_UTF8_TEXT = "NON_UTF8_TEXT"
+    DIMENSION_NAMES_MISMATCH = "DIMENSION_NAMES_MISMATCH"
+    MISSING_DATA_REFERENCES = "MISSING_DATA_REFERENCES"
+    NON_NUMERIC_ATTRIBUTE = "NON_NUMERIC_ATTRIBUTE"
+    PARSER_ASSERTION = "PARSER_ASSERTION"
     OTHER = "OTHER"
 
 
@@ -102,6 +108,27 @@ _RULES: list[tuple[re.Pattern | None, re.Pattern | None, Bucket]] = [
         re.compile(r"not a valid netCDF|valid HDF5|signature of", re.I),
         Bucket.CANT_OPEN_FILE,
     ),
+    # Shortfalls seen running the HDF4 parser over NASA HDF4 granules. They
+    # sit above the catch-all decode rule, which a UnicodeDecodeError's
+    # message would otherwise match.
+    (re.compile(r"^Empty(Dataset|DataTree)$"), None, Bucket.EMPTY_DATASET),
+    (re.compile(r"^UnicodeDecodeError$"), None, Bucket.NON_UTF8_TEXT),
+    (
+        None,
+        re.compile(r"dimension_names.*shape.*same number of dimensions", re.I),
+        Bucket.DIMENSION_NAMES_MISMATCH,
+    ),
+    (
+        re.compile(r"^KeyError$"),
+        re.compile(r"^'data'$"),
+        Bucket.MISSING_DATA_REFERENCES,
+    ),
+    (
+        None,
+        re.compile(r"invalid literal for (int|float)\(\)", re.I),
+        Bucket.NON_NUMERIC_ATTRIBUTE,
+    ),
+    (re.compile(r"^AssertionError$"), None, Bucket.PARSER_ASSERTION),
     (
         None,
         re.compile(r"decode|can only convert an array of size 1", re.I),

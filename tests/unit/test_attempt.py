@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -60,11 +62,31 @@ def test_dispatch_parser_maps_known_families():
     assert type(geotiff_parser).__name__ == "VirtualTIFF"
 
 
-def test_dispatch_parser_returns_none_for_unsupported():
-    assert dispatch_parser(FormatFamily.HDF4) is None
+def test_dispatch_parser_reads_hdf4_with_the_hdf4_parser():
+    assert type(dispatch_parser(FormatFamily.HDF4)).__name__ == "HDF4Parser"
 
 
-def test_attempt_one_records_no_parser():
+def test_every_format_family_has_a_parser():
+    for family in FormatFamily:
+        assert dispatch_parser(family) is not None, family
+
+
+def test_hdf4_parser_is_given_fsspec_options_when_supplied():
+    """The HDF4 parser opens the file with fsspec, not through the registry."""
+    options = {"key": "k", "secret": "s", "token": "t"}
+    parser = dispatch_parser(FormatFamily.HDF4, fsspec_storage_options=options)
+    assert parser.reader_options == {"storage_options": options}
+
+
+def test_fsspec_options_are_ignored_for_parsers_that_use_the_registry():
+    parser = dispatch_parser(FormatFamily.NETCDF4, fsspec_storage_options={"key": "k"})
+    assert type(parser).__name__ == "HDFParser"
+
+
+def test_attempt_one_records_no_parser(monkeypatch):
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.dispatch_parser", lambda family, **_: None
+    )
     result = attempt_one(
         url="s3://bucket/file.hdf",
         family=FormatFamily.HDF4,
@@ -77,6 +99,114 @@ def test_attempt_one_records_no_parser():
     assert result.parse_error_type == "NoParserAvailable"
     assert result.parser is None
     assert result.timed_out is False
+
+
+def _recording_parser(monkeypatch, manifest_store):
+    """Replace the dispatched parser with one that records how it was called."""
+    calls = {}
+
+    def parser(url, registry):
+        calls["url"] = url
+        calls["registry"] = registry
+        return manifest_store
+
+    def dispatch(family, **kwargs):
+        calls["dispatch_kwargs"] = kwargs
+        return parser
+
+    monkeypatch.setattr("vzc.pipeline._attempt.dispatch_parser", dispatch)
+    return calls
+
+
+def test_hdf4_is_parsed_from_the_cached_file_in_external_mode(tmp_path, monkeypatch):
+    """fsspec cannot read through the cache store, so the parser is pointed at
+    the cached file itself."""
+    from vzc.pipeline._stores import ReadOnlyCacheStore, cache_layout_path
+
+    url = "https://example.test/bucket/a.hdf"
+    cached = cache_layout_path(tmp_path, url)
+    cached.parent.mkdir(parents=True)
+    cached.write_bytes(b"not really hdf4")
+    store = ReadOnlyCacheStore(prefix="https://example.test", cache_dir=tmp_path)
+    calls = _recording_parser(monkeypatch, MagicMock(name="ManifestStore"))
+
+    attempt_one(url=url, family=FormatFamily.HDF4, store=store, timeout_s=5)
+
+    assert calls["url"] == cached.as_uri()
+    resolved_store, _ = calls["registry"].resolve(cached.as_uri())
+    assert type(resolved_store).__name__ == "LocalStore"
+
+
+def test_other_formats_are_still_parsed_through_the_cache_store(tmp_path, monkeypatch):
+    from vzc.pipeline._stores import ReadOnlyCacheStore
+
+    url = "https://example.test/bucket/a.nc"
+    store = ReadOnlyCacheStore(prefix="https://example.test", cache_dir=tmp_path)
+    calls = _recording_parser(monkeypatch, MagicMock(name="ManifestStore"))
+
+    attempt_one(url=url, family=FormatFamily.NETCDF4, store=store, timeout_s=5)
+
+    assert calls["url"] == url
+
+
+def test_fsspec_options_reach_the_dispatched_parser(monkeypatch):
+    calls = _recording_parser(monkeypatch, MagicMock(name="ManifestStore"))
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt._build_registry", lambda store, url: object()
+    )
+
+    attempt_one(
+        url="s3://bucket/a.hdf",
+        family=FormatFamily.HDF4,
+        store=object(),
+        timeout_s=5,
+        fsspec_storage_options={"key": "k"},
+    )
+
+    assert calls["dispatch_kwargs"]["fsspec_storage_options"] == {"key": "k"}
+
+
+def _attempt_with_dataset(monkeypatch, dataset, datatree=None):
+    manifest_store = MagicMock(name="ManifestStore")
+    manifest_store.to_virtual_dataset.return_value = dataset
+    manifest_store.to_virtual_datatree.return_value = (
+        datatree if datatree is not None else MagicMock(name="DataTree")
+    )
+    _recording_parser(monkeypatch, manifest_store)
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt._build_registry", lambda store, url: object()
+    )
+    return attempt_one(
+        url="s3://bucket/a.hdf", family=FormatFamily.HDF4, store=object(), timeout_s=5
+    )
+
+
+def test_a_dataset_with_no_variables_is_not_a_success(monkeypatch):
+    """An HDF4 file can 'open' with nothing in it; that is not a pass."""
+    import xarray as xr
+
+    result = _attempt_with_dataset(monkeypatch, xr.Dataset(), xr.DataTree())
+
+    assert result.parse_success is True
+    assert result.dataset_success is False
+    assert result.dataset_error_type == "EmptyDataset"
+    assert result.datatree_success is False
+    assert result.datatree_error_type == "EmptyDataTree"
+    assert result.success is False
+    assert result.fingerprint is None
+
+
+def test_a_tree_with_variables_only_in_a_child_group_is_a_success(monkeypatch):
+    import xarray as xr
+
+    tree = xr.DataTree.from_dict(
+        {"/": xr.Dataset(), "/science": xr.Dataset({"a": ("x", [1, 2])})}
+    )
+    result = _attempt_with_dataset(monkeypatch, xr.Dataset(), tree)
+
+    assert result.dataset_success is False
+    assert result.datatree_success is True
+    assert result.success is True
 
 
 def test_attempt_one_success(monkeypatch):
@@ -680,7 +810,7 @@ def test_attempt_one_threads_override_through(monkeypatch) -> None:
     monkeypatch.setattr(
         attempt_mod,
         "dispatch_parser",
-        lambda fam, kwargs=None: FakeParser(**(kwargs or {})),
+        lambda fam, kwargs=None, **_: FakeParser(**(kwargs or {})),
     )
     monkeypatch.setattr(attempt_mod, "_build_registry", lambda store, url: object())
 
@@ -727,7 +857,7 @@ def test_attempt_one_skip_dataset_skips_phase(monkeypatch) -> None:
     monkeypatch.setattr(
         attempt_mod,
         "dispatch_parser",
-        lambda fam, kwargs=None: FakeParser(**(kwargs or {})),
+        lambda fam, kwargs=None, **_: FakeParser(**(kwargs or {})),
     )
     monkeypatch.setattr(attempt_mod, "_build_registry", lambda store, url: object())
 
@@ -843,3 +973,28 @@ def test_run_attempt_external_requires_cache_dir(tmp_path: Path) -> None:
             timeout_s=60,
             skip_override_validation=True,
         )
+
+
+@pytest.mark.skipif(
+    not os.environ.get("VZC_HDF4_SAMPLE"),
+    reason="set VZC_HDF4_SAMPLE to a local HDF4 file to run the real parser",
+)
+def test_a_real_hdf4_file_goes_through_attempt_from_the_cache(tmp_path):
+    """No HDF4 file is committed here; point VZC_HDF4_SAMPLE at one to check
+    the wiring end to end (parser, cached-file path, fingerprint)."""
+    import shutil
+
+    from vzc.pipeline._stores import ReadOnlyCacheStore, cache_layout_path
+
+    url = "https://example.test/bucket/sample.hdf"
+    cached = cache_layout_path(tmp_path, url)
+    cached.parent.mkdir(parents=True)
+    shutil.copy(os.environ["VZC_HDF4_SAMPLE"], cached)
+    store = ReadOnlyCacheStore(prefix="https://example.test", cache_dir=tmp_path)
+
+    result = attempt_one(url=url, family=FormatFamily.HDF4, store=store, timeout_s=60)
+
+    assert result.parser == "HDF4Parser"
+    assert result.parse_success is True, result.parse_error_message
+    assert result.dataset_success is True, result.dataset_error_message
+    assert result.fingerprint

@@ -60,6 +60,28 @@ from vzc.core.taxonomy import Bucket, classify
             "Can't get fill value (fill value is undefined)",
             Bucket.UNDEFINED_FILL_VALUE,
         ),
+        # Seen running VirtualiZarr's HDF4 parser over NASA HDF4 granules.
+        ("EmptyDataset", "the file opened with no variables", Bucket.EMPTY_DATASET),
+        ("EmptyDataTree", "no group holds a variable", Bucket.EMPTY_DATASET),
+        (
+            "UnicodeDecodeError",
+            "'utf-8' codec can't decode byte 0x90 in position 80: invalid start byte",
+            Bucket.NON_UTF8_TEXT,
+        ),
+        (
+            "ValueError",
+            "`dimension_names` and `shape` need to have the same number of dimensions.",
+            Bucket.DIMENSION_NAMES_MISMATCH,
+        ),
+        ("KeyError", "'data'", Bucket.MISSING_DATA_REFERENCES),
+        (
+            "ValueError",
+            "invalid literal for int() with base 10: 'NA'",
+            Bucket.NON_NUMERIC_ATTRIBUTE,
+        ),
+        ("AssertionError", "", Bucket.PARSER_ASSERTION),
+        # A KeyError for anything else stays unclassified.
+        ("KeyError", "'science'", Bucket.OTHER),
     ],
 )
 def test_classify(error_type, error_message, expected):

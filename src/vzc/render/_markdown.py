@@ -260,6 +260,7 @@ _STATUS_WORDS: dict[FeatureStatus, str] = {
     FeatureStatus.NEEDS_REVIEW: "needs review",
     FeatureStatus.PROTOTYPE: "prototype",
     FeatureStatus.MISSING: "missing",
+    FeatureStatus.READER_GAP: "reader needs work",
     FeatureStatus.NONE_KNOWN: "none known",
     FeatureStatus.NOT_ASSESSED: "not assessed",
 }
@@ -344,8 +345,9 @@ def _render_features(
             "*released* (released tools do it, by default or as a build "
             "choice), *needs review* (a question about the data for someone "
             "who knows the product), *prototype* (done only with unreleased "
-            "codecs or store features), *missing* (the released reader "
-            "fails), *none known* (no way without rewriting the data), *not "
+            "codecs or store features), *missing* (no parser exists for the "
+            "format), *reader needs work* (a parser exists and needs a "
+            "feature or a fix to read this), *none known* (no way without rewriting the data), *not "
             "assessed* (the survey could not look).\n"
         )
         lines.append(

@@ -36,7 +36,8 @@ class FeatureStatus(StrEnum):
     RELEASED = "RELEASED"  # released tools do it, by default or as a build choice
     NEEDS_REVIEW = "NEEDS_REVIEW"  # a person who knows the product has to decide
     PROTOTYPE = "PROTOTYPE"  # done only with unreleased codecs or store features
-    MISSING = "MISSING"  # the released reader fails; no implementation surveyed
+    MISSING = "MISSING"  # no parser exists for the format
+    READER_GAP = "READER_GAP"  # a parser exists and needs a feature or a fix
     NONE_KNOWN = "NONE_KNOWN"  # no way to do it without rewriting the data
     NOT_ASSESSED = "NOT_ASSESSED"  # the survey could not look
 
@@ -173,24 +174,36 @@ _DIFFERENCE_FEATURES: dict[DifferenceKind, tuple[FeatureGroup, str]] = {
     ),
 }
 
-# What a reader failure means as a capability. ``{family}`` is the
-# collection's format family.
-_FAILURE_LABELS: dict[Bucket, str] = {
-    Bucket.NO_PARSER: "A parser for {family} files",
-    Bucket.CANT_OPEN_FILE: "Files the {family} parser cannot open",
-    Bucket.GROUP_STRUCTURE: "Groups that do not align with their parents",
-    Bucket.DECODE_ERROR: "An encoding the reader cannot decode",
-    Bucket.VARIABLE_CHUNKS: "Variable-length chunks inside one file",
-    Bucket.UNSUPPORTED_CODEC: "A codec the reader does not implement",
-    Bucket.UNSUPPORTED_FILTER: "An HDF5 filter the reader does not implement",
-    Bucket.SHARDING_UNSUPPORTED: "Sharded Zarr sources",
-    Bucket.NON_STANDARD_HDF5: "An HDF5 feature outside the common format",
-    Bucket.COMPOUND_DTYPE: "Compound (struct) data types",
-    Bucket.STRING_DTYPE: "Variable-length string data",
-    Bucket.AMBIGUOUS_ARRAY_TRUTH: "A reader bug (an array used as true or false)",
-    Bucket.CONFLICTING_DIM_SIZES: "Groups whose dimensions conflict",
-    Bucket.UNDEFINED_FILL_VALUE: "Variables whose fill value is undefined",
-    Bucket.OTHER: "A failure not yet classified",
+# What a reader failure means as a capability the format's parser lacks,
+# phrased to follow "<format> reader: ". A parser that exists and fails is a
+# different piece of work from a parser that does not exist, and the same
+# shortfall in two parsers is two pieces of work, so every gap is kept apart
+# by format family.
+_READER_GAPS: dict[Bucket, str] = {
+    Bucket.CANT_OPEN_FILE: "files it cannot open as that format",
+    Bucket.GROUP_STRUCTURE: "groups that do not align with their parents",
+    Bucket.DECODE_ERROR: "an encoding it cannot decode",
+    Bucket.VARIABLE_CHUNKS: "variable-length chunks inside one file",
+    Bucket.UNSUPPORTED_CODEC: "a codec it does not implement",
+    Bucket.UNSUPPORTED_FILTER: "an HDF5 filter it does not implement",
+    Bucket.SHARDING_UNSUPPORTED: "sharded Zarr sources",
+    Bucket.NON_STANDARD_HDF5: "an HDF5 feature outside the common format",
+    Bucket.COMPOUND_DTYPE: "compound (struct) data types",
+    Bucket.STRING_DTYPE: "variable-length string data",
+    Bucket.AMBIGUOUS_ARRAY_TRUTH: "a bug (an array used as true or false)",
+    Bucket.CONFLICTING_DIM_SIZES: "groups whose dimensions conflict",
+    Bucket.UNDEFINED_FILL_VALUE: "variables whose fill value is undefined",
+    Bucket.EMPTY_DATASET: "a file it opens but finds no variables in",
+    Bucket.NON_UTF8_TEXT: "names or attributes that are not UTF-8 text",
+    Bucket.DIMENSION_NAMES_MISMATCH: (
+        "dimension names that do not match an array's rank"
+    ),
+    Bucket.MISSING_DATA_REFERENCES: (
+        "a layout without the data-block references it expects"
+    ),
+    Bucket.NON_NUMERIC_ATTRIBUTE: "a text attribute where it expects a number",
+    Bucket.PARSER_ASSERTION: "a structure it asserts cannot occur",
+    Bucket.OTHER: "a failure not yet classified",
 }
 
 # Failures of the run, not of the data: nothing is learned about the collection.
@@ -214,17 +227,22 @@ def _failure_feature(phase: str, bucket: Bucket, family: str) -> Feature | None:
             _NOT_ASSESSED_LABELS[bucket],
             FeatureStatus.NOT_ASSESSED,
         )
-    label = _FAILURE_LABELS.get(bucket)
-    if label is None:
+    group = _PHASE_GROUP.get(phase, FeatureGroup.OPEN)
+    if bucket is Bucket.NO_PARSER:
+        return Feature(
+            f"{phase}:{bucket.value}:{family}",
+            group,
+            f"A parser for {family} files",
+            FeatureStatus.MISSING,
+        )
+    gap = _READER_GAPS.get(bucket)
+    if gap is None:
         return None
-    key = f"{phase}:{bucket.value}"
-    if "{family}" in label:
-        key += f":{family}"
     return Feature(
-        key,
-        _PHASE_GROUP.get(phase, FeatureGroup.OPEN),
-        label.format(family=family),
-        FeatureStatus.MISSING,
+        f"{phase}:{bucket.value}:{family}",
+        group,
+        f"{family} reader: {gap}",
+        FeatureStatus.READER_GAP,
     )
 
 
@@ -351,7 +369,12 @@ def required_features(
     return sorted(features.values(), key=lambda f: order.index(f.group))
 
 
-_BLOCKING = (FeatureStatus.PROTOTYPE, FeatureStatus.MISSING, FeatureStatus.NONE_KNOWN)
+_BLOCKING = (
+    FeatureStatus.PROTOTYPE,
+    FeatureStatus.MISSING,
+    FeatureStatus.READER_GAP,
+    FeatureStatus.NONE_KNOWN,
+)
 
 
 def readiness(features: Iterable[Feature]) -> Readiness:

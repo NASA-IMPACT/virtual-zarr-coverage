@@ -122,7 +122,10 @@ def test_the_same_failure_in_two_phases_is_two_features():
         dataset_verdict="partial_pass",
         datatree_verdict="partial_pass",
     )
-    assert _keys(features) == ["parse:DECODE_ERROR", "dataset:DECODE_ERROR"]
+    assert _keys(features) == [
+        "parse:DECODE_ERROR:NetCDF4",
+        "dataset:DECODE_ERROR:NetCDF4",
+    ]
     assert [f.group for f in features] == [FeatureGroup.READ, FeatureGroup.OPEN]
 
 
@@ -158,8 +161,8 @@ def test_conflicting_dimensions_with_no_datatree_either_is_missing():
         dataset_verdict="all_fail",
         datatree_verdict="all_fail",
     )
-    assert feature.key == "dataset:CONFLICTING_DIM_SIZES"
-    assert feature.status is FeatureStatus.MISSING
+    assert feature.key == "dataset:CONFLICTING_DIM_SIZES:NetCDF4"
+    assert feature.status is FeatureStatus.READER_GAP
 
 
 def test_an_override_is_a_released_feature():
@@ -292,7 +295,7 @@ def test_an_unassessed_collection_is_not_counted_as_one_feature_from_ready():
         parse_verdict="all_fail",
     )
     counts = {c.feature.key: c for c in count_features({"C1": features})}
-    assert counts["parse:COMPOUND_DTYPE"].only_one_missing == []
+    assert counts["parse:COMPOUND_DTYPE:NetCDF4"].only_one_missing == []
 
 
 def test_counts_are_ordered_by_group_then_by_how_many_need_them():
@@ -327,3 +330,73 @@ def test_a_missing_fingerprint_is_reported_even_when_others_were_compared():
         "difference:CODECS_DIFFER",
         "assess:join-no-fingerprint",
     ]
+
+
+# --- A parser that exists but needs work -------------------------------------
+
+
+def _hdf4_failure(bucket: Bucket, phase: str = "parse"):
+    (feature,) = _features(
+        CubabilityResult(CubabilityVerdict.NOT_ATTEMPTED),
+        failures=[(phase, bucket)],
+        format_family="HDF4",
+        parse_verdict="all_fail" if phase == "parse" else "all_pass",
+        dataset_verdict="not_attempted" if phase == "parse" else "all_fail",
+        datatree_verdict="not_attempted" if phase == "parse" else "all_fail",
+    )
+    return feature
+
+
+def test_no_parser_at_all_is_missing_but_a_failing_parser_is_a_reader_gap():
+    """The two call for different work: write a parser, or extend one."""
+    assert _hdf4_failure(Bucket.NO_PARSER).status is FeatureStatus.MISSING
+    assert _hdf4_failure(Bucket.MISSING_DATA_REFERENCES).status is (
+        FeatureStatus.READER_GAP
+    )
+
+
+@pytest.mark.parametrize(
+    "bucket",
+    [
+        Bucket.MISSING_DATA_REFERENCES,
+        Bucket.DIMENSION_NAMES_MISMATCH,
+        Bucket.NON_UTF8_TEXT,
+        Bucket.NON_NUMERIC_ATTRIBUTE,
+        Bucket.PARSER_ASSERTION,
+        Bucket.EMPTY_DATASET,
+    ],
+)
+def test_each_way_the_hdf4_parser_falls_short_is_a_feature_of_its_own(bucket):
+    feature = _hdf4_failure(bucket)
+    assert feature.key == f"parse:{bucket.value}:HDF4"
+    assert feature.label.startswith("HDF4 reader: ")
+    assert feature.status is FeatureStatus.READER_GAP
+
+
+def test_reader_gaps_are_kept_apart_by_format():
+    """The same shortfall in two parsers is two pieces of work."""
+    hdf4 = _hdf4_failure(Bucket.NON_UTF8_TEXT)
+    (hdf5,) = _features(
+        CubabilityResult(CubabilityVerdict.NOT_ATTEMPTED),
+        failures=[("parse", Bucket.NON_UTF8_TEXT)],
+        format_family="HDF5",
+        parse_verdict="all_fail",
+        dataset_verdict="not_attempted",
+        datatree_verdict="not_attempted",
+    )
+    assert hdf4.key != hdf5.key
+    assert hdf5.label.startswith("HDF5 reader: ")
+
+
+def test_reader_gap_labels_are_all_different():
+    from vzc.features import _READER_GAPS
+
+    labels = [_hdf4_failure(bucket).label for bucket in _READER_GAPS]
+    assert len(set(labels)) == len(labels)
+
+
+def test_a_reader_gap_blocks_and_can_be_the_one_thing_missing():
+    feature = _hdf4_failure(Bucket.NON_NUMERIC_ATTRIBUTE)
+    assert readiness([feature]) is Readiness.BLOCKED
+    (count,) = count_features({"C1": [feature]})
+    assert count.only_one_missing == ["C1"]

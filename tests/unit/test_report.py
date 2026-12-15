@@ -1265,3 +1265,10 @@ def _blocked_features():
             FeatureStatus.PROTOTYPE,
         )
     ]
+
+
+def test_the_status_legend_explains_a_reader_that_needs_work(
+    tmp_state_path, tmp_results_dir
+):
+    text = _feature_report(tmp_state_path, tmp_results_dir)
+    assert "*reader needs work*" in text

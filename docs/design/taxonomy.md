@@ -9,7 +9,7 @@ Classification is a first-match-wins regex pipeline against the recorded `error_
 | Bucket | Meaning | Example error string | Typical cause / next step |
 |---|---|---|---|
 | `SUCCESS` | Phase succeeded, not a failure bucket. | (no error) | Nothing to do. |
-| `NO_PARSER` | VirtualiZarr has no parser registered for this format family. | `No VirtualiZarr parser registered for HDF4` | Affects HDF4 and GeoTIFF-without-virtual-tiff. Add a parser upstream or extend `dispatch_parser`. |
+| `NO_PARSER` | VirtualiZarr has no parser registered for this format family. | `No VirtualiZarr parser registered for X` | Every current format family has a parser, so this appears only if `dispatch_parser` is not extended for a new one. |
 | `TIMEOUT` | The parse, dataset, or datatree phase didn't finish within the configured `--timeout` shared budget. | `dataset did not complete within 60s overall budget (elapsed 47.3s)` | Very large files, slow network, or parser-level hang. Increase `--timeout` or investigate the specific granule. |
 | `FORBIDDEN` | HTTP 403 / AccessDenied on the granule URL. | `403 Forbidden`, `AccessDenied` | Running direct-S3 outside us-west-2, missing EULA acceptance, or an expired bearer token. |
 | `AUTH_UNAVAILABLE` | `earthaccess.get_s3_credentials` returned no credentials for the DAAC. | `earthaccess returned no S3 credentials for provider 'X'` | Provider unknown to EDL's cloud-auth endpoint, or EDL login failed at session start. |
@@ -26,6 +26,12 @@ Classification is a first-match-wins regex pipeline against the recorded `error_
 | `NON_STANDARD_HDF5` | HDF5 feature outside the common spec surface. | (varies) | Hypothesized catch-all for esoteric HDF5 variants. |
 | `COMPOUND_DTYPE` | File has compound (struct-valued) variables. | `compound dtype`, `compound type` | Zarr doesn't support compound dtypes directly; would require decomposition. |
 | `STRING_DTYPE` | Variable-length string dtype encountered. | `dtype not supported: string`, `dtype.*string` | Variable-length strings need special handling in the Zarr v3 pipeline. |
+| `EMPTY_DATASET` | The granule opened with no variables (as a Dataset), or with no variable in any group (as a DataTree). | `the file opened with no variables` | The parser read the file without error and found nothing; seen with the HDF4 parser. |
+| `MISSING_DATA_REFERENCES` | The parser expected a variable's data-block references and found none. | `KeyError: 'data'` | Seen with the HDF4 parser on HDF-EOS2 layouts it does not read. |
+| `DIMENSION_NAMES_MISMATCH` | The dimension names derived for an array do not match its rank. | `` `dimension_names` and `shape` need to have the same number of dimensions `` | Seen with the HDF4 parser. |
+| `NON_UTF8_TEXT` | A name or attribute in the file is not UTF-8 text. | `'utf-8' codec can't decode byte 0x90` | Seen with the HDF4 parser; matched on the `UnicodeDecodeError` type, ahead of the `DECODE_ERROR` rule. |
+| `NON_NUMERIC_ATTRIBUTE` | The parser expected a number in an attribute and found text. | `invalid literal for int() with base 10: 'NA'` | Seen with the HDF4 parser. |
+| `PARSER_ASSERTION` | The parser hit a case it asserts cannot occur. | `AssertionError` | A structure the parser was not written for. |
 | `NETWORK_ERROR` | Transport-level failure (connection reset, read timeout). | `ConnectionError`, `RemoteDisconnected` | Usually transient. Re-run to confirm. |
 | `SAMPLE_INVALID` | The granule record was missing a URL or format family at attempt time. | `missing format family or data URL` | A sampling bug, not a VirtualiZarr issue. |
 | `OTHER` | Uncategorized. | (varies) | See the "Top 20 Raw Errors in `OTHER`" section of the report, then refine `_RULES` in `src/vzc/taxonomy.py`. |
