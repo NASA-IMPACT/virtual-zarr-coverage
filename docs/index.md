@@ -92,7 +92,7 @@ The two sides sample granules independently and may pin different VirtualiZarr v
 
 ### Granule depth: `--n-bins`
 
-`--n-bins N` samples N granules per collection, stratified evenly across positional offsets in CMR's `revision_date` ordering. Default is 5. Use 2 for fast iteration; raise it to surface flakiness or long-tail per-granule heterogeneity (which shows up as `partial_pass` verdicts).
+`--n-bins N` samples N granules per collection, stratified evenly across positional offsets in CMR's `revision_date` ordering. Default is 5. Use 2 for fast iteration; raise it to surface flakiness or long-tail per-granule heterogeneity (which shows up as `partial_pass` verdicts). [What a survey run costs](design/cost.md) sets out what each choice of scope and depth costs in granules, data and hours.
 
 ### Access mode: `--access external` vs `--access direct`
 

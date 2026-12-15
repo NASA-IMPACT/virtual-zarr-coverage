@@ -348,3 +348,16 @@ for (et, em), n in counts.most_common(20):
     print(f'{n:5d}  {et}: {(em or \"\")[:80]}')
 "
 ```
+
+## Checking a run end to end
+
+`config/smoke_collections.csv` lists ten collections that between them exercise each access path: the plain HDF5 path, a large file, a slow parse, a per-collection override, buckets whose S3 credentials come from an endpoint other than their provider's default (SWOT, an ASF product), a GeoTIFF collection, and two HDF4 collections, one the HDF4 parser reads and one it does not. Use it to check a new environment before a larger run:
+
+```bash
+uv run vzc discover --short-names config/smoke_collections.csv
+uv run vzc sample --n-bins 2
+uv run vzc attempt --access direct --timeout 180 -v   # in us-west-2
+uv run vzc render
+```
+
+Outside AWS, replace the third line with `uv run vzc prefetch` and `uv run vzc attempt --access external --read-check -v`.
