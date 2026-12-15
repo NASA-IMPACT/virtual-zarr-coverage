@@ -119,13 +119,13 @@ def test_attempt_one_real_netcdf3_fingerprint_content() -> None:
 
 def test_attempt_one_real_fingerprints_feed_cubability() -> None:
     """Two attempts of the same granule produce identical fingerprints, which
-    the cubability check must read as INCONCLUSIVE (nothing varies), not
-    crash — the full production path from parser to verdict."""
+    the cubability check must read as joinable along a new dimension, not
+    crash: the full production path from parser to verdict."""
     fps = [
         fingerprint_from_json(_attempt("classic.nc", FormatFamily.NETCDF3).fingerprint)
         for _ in range(2)
     ]
     assert all(fp is not None for fp in fps)
     verdict = check_cubability(fps)  # type: ignore[arg-type]
-    assert verdict.verdict.value == "INCONCLUSIVE"
-    assert "identical" in verdict.reason
+    assert verdict.verdict.value == "FEASIBLE"
+    assert verdict.concat_dim is None
