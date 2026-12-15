@@ -22,9 +22,11 @@ from vzc.pipeline._cubability import (
     fingerprint_from_json,
 )
 from vzc.core.processing_level import CUBE_MIN_RANK, parse_rank
+from vzc.features import Feature, required_features
+from vzc.pipeline._readcheck import ReadCheckSummary
 from vzc.state._results import iter_rows
 from vzc.state._io import SurveyState
-from vzc.core.taxonomy import classify
+from vzc.core.taxonomy import Bucket, classify
 from vzc.core.types import Fingerprint, VerdictRow
 
 
@@ -163,6 +165,9 @@ def collection_verdicts(
         out.append(
             VerdictRow(
                 concept_id=c.concept_id,
+                short_name=c.short_name,
+                version=c.version,
+                num_granules=c.num_granules,
                 daac=c.daac,
                 format_family=c.format_family,
                 skip_reason=c.skip_reason,
@@ -196,19 +201,23 @@ def taxonomy_counts(results_dir: Path | str, phase: str) -> dict[str, tuple[int,
 
 def _collection_fingerprints(
     results_dir: Path | str, verdicts: list[VerdictRow]
-) -> dict[str, list[Fingerprint]]:
-    """``{collection_concept_id: [fingerprint, ...]}`` for dataset all-pass collections."""
+) -> dict[str, list[tuple[str, Fingerprint]]]:
+    """``{collection_concept_id: [(granule_concept_id, fingerprint), ...]}`` for
+    dataset all-pass collections."""
     eligible = {v["concept_id"] for v in verdicts if v["dataset_verdict"] == "all_pass"}
     if not eligible:
         return {}
-    out: dict[str, list[Fingerprint]] = {}
+    out: dict[str, list[tuple[str, Fingerprint]]] = {}
     for r in iter_rows(results_dir):
         cid = r.get("collection_concept_id")
         if cid not in eligible or not r.get("dataset_success"):
             continue
         fp = fingerprint_from_json(r.get("fingerprint"))
         if fp is not None:
-            out.setdefault(cid, []).append(fp)
+            label = str(
+                r.get("granule_concept_id") or f"granule {len(out.get(cid, [])) + 1}"
+            )
+            out.setdefault(cid, []).append((label, fp))
     return out
 
 
@@ -221,17 +230,29 @@ def cubability_results(
     for v in verdicts:
         cid = v["concept_id"]
         rank = parse_rank(v["processing_level"])
-        if rank is not None and rank < CUBE_MIN_RANK:
+        excluded = rank is not None and rank < CUBE_MIN_RANK
+        compared: CubabilityResult | None = None
+        if v["dataset_verdict"] == "all_pass":
+            labelled = fps_by_coll.get(cid, [])
+            compared = check_cubability(
+                [fp for _, fp in labelled], labels=[label for label, _ in labelled]
+            )
+        if excluded:
+            # Below the cube level the collection stays out of the cubable
+            # rate, but a fixed-grid swath product can still stack (SWOT does),
+            # so what its granules do is recorded alongside the policy verdict.
             out[cid] = CubabilityResult(
                 CubabilityVerdict.EXCLUDED_BY_POLICY,
                 reason=f"processing_level={v['processing_level']} below L{CUBE_MIN_RANK}",
+                concat_dim=compared.concat_dim if compared else None,
+                differences=compared.differences if compared else [],
+                remedy_tier=compared.remedy_tier if compared else None,
+                kinds_checked=compared.kinds_checked if compared else frozenset(),
             )
-            continue
-        if v["dataset_verdict"] != "all_pass":
+        elif compared is None:
             out[cid] = CubabilityResult(CubabilityVerdict.NOT_ATTEMPTED)
-            continue
-        fps = fps_by_coll.get(cid, [])
-        out[cid] = check_cubability(fps)
+        else:
+            out[cid] = compared
     return out
 
 
@@ -328,8 +349,7 @@ def three_phase_rows(
         cubable = sum(
             1
             for v in cube_eligible
-            if cube_results.get(v["concept_id"], _NOT_ATTEMPTED).verdict
-            == CubabilityVerdict.FEASIBLE
+            if cube_results.get(v["concept_id"], _NOT_ATTEMPTED).joins_cleanly
         )
         rows.append(
             ThreePhaseRow(
@@ -341,3 +361,74 @@ def three_phase_rows(
             )
         )
     return rows
+
+
+def read_check_results(results_dir: Path | str) -> dict[str, ReadCheckSummary]:
+    """``{concept_id: ReadCheckSummary}`` for collections where a read check
+    was asked for. Collections attempted without ``--read-check`` are absent."""
+    out: dict[str, ReadCheckSummary] = {}
+    for r in iter_rows(results_dir):
+        checked = r.get("read_checked")
+        if checked is None:
+            continue
+        summary = out.setdefault(r["collection_concept_id"], ReadCheckSummary())
+        if not checked:
+            error = r.get("read_error") or "unknown error"
+            if error not in summary.errors:
+                summary.errors.append(error)
+            continue
+        summary.granules_checked += 1
+        if not r.get("read_different"):
+            summary.granules_equal += 1
+        for name in (r.get("read_different_variables") or "").split(", "):
+            if name and name not in summary.different_variables:
+                summary.different_variables.append(name)
+    return out
+
+
+def collection_features(
+    verdicts: list[VerdictRow],
+    results_dir: Path | str,
+    cube_results: dict[str, CubabilityResult],
+) -> dict[str, list[Feature]]:
+    """``{concept_id: [Feature, ...]}`` for every array-like collection.
+
+    Gathers what :func:`vzc.features.required_features` needs from the
+    Parquet log: the distinct failure buckets among a collection's granules,
+    per phase, and whether an override was applied. Collections skipped
+    before sampling are left out.
+    """
+    failures: dict[str, list[tuple[str, Bucket]]] = {}
+    overridden: set[str] = set()
+    no_fingerprint: set[str] = set()
+    for r in iter_rows(results_dir):
+        cid = r.get("collection_concept_id")
+        if cid is None:
+            continue
+        if r.get("override_applied"):
+            overridden.add(cid)
+        # A granule that opened as a Dataset should have a fingerprint. When
+        # it has none, extraction failed (attempt only logs that), and the
+        # granule silently dropped out of the cross-granule comparison.
+        if r.get("dataset_success") and not r.get("fingerprint"):
+            no_fingerprint.add(cid)
+        for phase in ("parse", "dataset"):
+            error_type = r.get(f"{phase}_error_type")
+            if error_type:
+                bucket = classify(error_type, r.get(f"{phase}_error_message"))
+                failures.setdefault(cid, []).append((phase, bucket))
+
+    not_attempted = CubabilityResult(CubabilityVerdict.NOT_ATTEMPTED)
+    out: dict[str, list[Feature]] = {}
+    for v in verdicts:
+        cid = v["concept_id"]
+        features = required_features(
+            v,
+            cube_results.get(cid, not_attempted),
+            failures=failures.get(cid, []),
+            override_applied=cid in overridden,
+            fingerprint_missing=cid in no_fingerprint,
+        )
+        if features is not None:
+            out[cid] = features
+    return out

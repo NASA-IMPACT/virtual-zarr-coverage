@@ -97,8 +97,7 @@ def _funnel_tiers(
         for v in verdicts
         if cube_results.get(
             v["concept_id"], CubabilityResult(CubabilityVerdict.NOT_ATTEMPTED)
-        ).verdict
-        == CubabilityVerdict.FEASIBLE
+        ).joins_cleanly
     )
     return [
         ("Total discovered", total),
@@ -161,16 +160,14 @@ def _sankey_edges(
         for v in verdicts
         if v["parse_verdict"] == "all_pass"
         and v["dataset_verdict"] == "all_pass"
-        and cube_results.get(v["concept_id"], not_attempted).verdict
-        == CubabilityVerdict.FEASIBLE
+        and cube_results.get(v["concept_id"], not_attempted).joins_cleanly
     )
     not_cubable = sum(
         1
         for v in verdicts
         if v["parse_verdict"] == "all_pass"
         and v["dataset_verdict"] == "all_pass"
-        and cube_results.get(v["concept_id"], not_attempted).verdict
-        != CubabilityVerdict.FEASIBLE
+        and not cube_results.get(v["concept_id"], not_attempted).joins_cleanly
     )
 
     return [
@@ -328,8 +325,7 @@ def generate_group_bars(
             for v in datasetable_vs
             if cube_results.get(
                 v["concept_id"], CubabilityResult(CubabilityVerdict.NOT_ATTEMPTED)
-            ).verdict
-            == CubabilityVerdict.FEASIBLE
+            ).joins_cleanly
         )
         data.append((group, "Parsable %", _pct(parsable, total)))
         data.append((group, "Datasetable %", _pct(datasetable, parsable)))

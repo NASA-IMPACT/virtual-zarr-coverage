@@ -88,9 +88,7 @@ def _funnel_series(
             n_pass = sum(1 for v in s.verdicts if v.get(verdict_key) == "all_pass")
             series[phase].append((date_, 100.0 * n_pass / n_total))
         n_feasible = sum(
-            1
-            for _cid, r in s.cubability_results.items()
-            if r.verdict.value == "FEASIBLE"
+            1 for _cid, r in s.cubability_results.items() if r.joins_cleanly
         )
         series["cubability"].append((date_, 100.0 * n_feasible / n_total))
     return series

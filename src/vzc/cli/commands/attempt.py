@@ -22,6 +22,15 @@ def register(group: click.Group) -> None:
         "is cache-only — run prefetch first; missing granules fail fast.",
     )
     @click.option(
+        "--read-check",
+        "read_check",
+        is_flag=True,
+        default=False,
+        help="Also read each granule back through the virtual store and "
+        "compare every variable with the cached file (HDF5/netCDF-4). "
+        "Needs --access external.",
+    )
+    @click.option(
         "-v",
         "--verbose",
         is_flag=True,
@@ -31,6 +40,7 @@ def register(group: click.Group) -> None:
     def attempt(
         timeout_s: int,
         access: str,
+        read_check: bool,
         verbose: bool,
     ) -> None:
         """Phases 3 and 4 (attempt): parsability + datasetability per granule; write Parquet rows.
@@ -42,8 +52,14 @@ def register(group: click.Group) -> None:
         configure_logging(verbose)
         from vzc.pipeline._attempt import attempt as _attempt
 
+        if read_check and access != "external":
+            raise click.UsageError(
+                "--read-check compares against the cached granule, so it needs "
+                "--access external (run prefetch first)."
+            )
         n = _attempt(
             access=cast(AccessMode, access),
             timeout_s=timeout_s,
+            read_check=read_check,
         )
         click.echo(_attempt_summary(DEFAULT_STATE_PATH, DEFAULT_RESULTS, n))

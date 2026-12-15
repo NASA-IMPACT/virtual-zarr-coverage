@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pyarrow as pa
 import pyarrow.parquet as pq
@@ -86,6 +86,15 @@ class AttemptResult:
     timed_out_phase: str | None = None  # "parse", "dataset", or "datatree"
     duration_s: float = 0.0
     fingerprint: str | None = None
+
+    # Read validation (None = not run). ``read_checked`` is False when it was
+    # asked for and could not run; ``read_error`` then says why.
+    read_checked: bool | None = None
+    read_equal: int | None = None
+    read_different: int | None = None
+    read_skipped: int | None = None
+    read_different_variables: str | None = None
+    read_error: str | None = None
 
 
 def dispatch_parser(
@@ -163,6 +172,9 @@ class SingleGranuleAttempt:
     timeout_s: float = 60
     store: Any = None
     cache: "StoreCache | None" = None
+    # Also read the granule back through the virtual store and compare it
+    # with the cached file. Needs a cache-backed store (``--access external``).
+    read_check: bool = False
 
     def run(self) -> "AttemptResult":
         store = self.store
@@ -204,6 +216,14 @@ class SingleGranuleAttempt:
                     attempted_at=datetime.now(timezone.utc),
                 )
 
+        read_check_path: Path | None = None
+        if self.read_check and isinstance(store, ReadOnlyCacheStore):
+            from urllib.parse import urlparse
+
+            read_check_path = store.cached_file(
+                urlparse(self.granule.url).path.lstrip("/")
+            )
+
         return attempt_one(
             url=self.granule.url,
             family=self.granule.family,
@@ -213,6 +233,7 @@ class SingleGranuleAttempt:
             granule_concept_id=self.granule.granule_concept_id,
             daac=self.granule.daac,
             override=self.override,
+            read_check_path=read_check_path,
         )
 
 
@@ -226,8 +247,14 @@ def attempt_one(
     granule_concept_id: str | None = None,
     daac: str | None = None,
     override: CollectionOverride | None = None,
+    read_check_path: Path | None = None,
 ) -> AttemptResult:
-    """Try to open one granule through both phases. Always returns a result; never raises."""
+    """Try to open one granule through both phases. Always returns a result; never raises.
+
+    With `read_check_path` (a local copy of the granule), a granule that
+    parses is also read back through the virtual store and compared with that
+    file; see :mod:`vzc.pipeline._readcheck`. HDF5 and netCDF-4 only.
+    """
     ov = override or CollectionOverride()
     result = AttemptResult(
         collection_concept_id=collection_concept_id,
@@ -398,6 +425,30 @@ def attempt_one(
                 exc,
             )
 
+    if (
+        read_check_path is not None
+        and manifest_ref
+        and family in (FormatFamily.NETCDF4, FormatFamily.HDF5)
+    ):
+        try:
+            from vzc.pipeline._readcheck import compare_with_source
+
+            check = compare_with_source(
+                manifest_ref[0],
+                read_check_path,
+                group=cast("str | None", ov.parser_kwargs.get("group")),
+            )
+            result.read_checked = True
+            result.read_equal = check.equal
+            result.read_different = check.different
+            result.read_skipped = check.skipped
+            result.read_different_variables = (
+                ", ".join(check.different_variables[:20]) or None
+            )
+        except Exception as exc:
+            result.read_checked = False
+            result.read_error = _truncate(f"{type(exc).__name__}: {exc}", 2048)
+
     return result
 
 
@@ -429,6 +480,12 @@ _SCHEMA_FIELDS: dict[str, pa.DataType] = {
     "timed_out_phase": pa.string(),
     "duration_s": pa.float64(),
     "fingerprint": pa.string(),
+    "read_checked": pa.bool_(),  # nullable
+    "read_equal": pa.int64(),
+    "read_different": pa.int64(),
+    "read_skipped": pa.int64(),
+    "read_different_variables": pa.string(),
+    "read_error": pa.string(),
 }
 _SCHEMA = pa.schema(_SCHEMA_FIELDS)
 
@@ -491,6 +548,12 @@ class ResultWriter:
             cols["timed_out_phase"].append(r.timed_out_phase)
             cols["duration_s"].append(r.duration_s)
             cols["fingerprint"].append(r.fingerprint)
+            cols["read_checked"].append(r.read_checked)
+            cols["read_equal"].append(r.read_equal)
+            cols["read_different"].append(r.read_different)
+            cols["read_skipped"].append(r.read_skipped)
+            cols["read_different_variables"].append(r.read_different_variables)
+            cols["read_error"].append(r.read_error)
         pq.write_table(pa.table(cols, schema=_SCHEMA), self._shard_path(daac))
         self._shard_index[daac] = self._shard_index.get(daac, 0) + 1
         self._buffers[daac] = []
@@ -536,8 +599,13 @@ def attempt(
     *,
     access: AccessMode = "direct",
     timeout_s: int = 60,
+    read_check: bool = False,
 ) -> int:
     """Attempt every pending granule. Returns count attempted in this call.
+
+    With ``read_check=True`` each granule that parses is also read back
+    through the virtual store and compared with the cached file; this needs
+    ``access="external"``, the only mode with the granule on disk.
 
     Reads ``output/state.json`` and ``output/results/`` (relative to cwd).
     With ``access="external"``, reads granule bytes from the cache at
@@ -559,6 +627,7 @@ def attempt(
         timeout_s=timeout_s,
         results_dir=DEFAULT_RESULTS,
         cache_dir=_cache_dir() if access == "external" else None,
+        read_check=read_check,
     )
 
 
@@ -572,6 +641,7 @@ def _run_attempt(
     shard_size: int = 500,
     overrides_path: Path | str = DEFAULT_OVERRIDES_PATH,
     skip_override_validation: bool = False,
+    read_check: bool = False,
 ) -> int:
     """Run the attempt loop against an explicit state + paths.
 
@@ -584,6 +654,11 @@ def _run_attempt(
 
     if access == "external" and cache_dir is None:
         raise ValueError("access='external' requires cache_dir; run prefetch first.")
+    if read_check and access != "external":
+        raise ValueError(
+            "read_check compares against the cached granule, so it needs "
+            "--access external (run prefetch first)."
+        )
 
     override_registry = OverrideRegistry.from_toml(overrides_path)
     format_for: dict[str, FormatFamily] = {}
@@ -668,6 +743,7 @@ def _run_attempt(
                 override=override_registry.for_collection(row["collection_concept_id"]),
                 timeout_s=timeout_s,
                 cache=cache,
+                read_check=read_check,
             ).run()
         except AuthUnavailable as e:
             return AttemptResult(

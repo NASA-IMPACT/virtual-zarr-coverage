@@ -149,6 +149,10 @@ class ReadOnlyCacheStore(ReadableStore):
         self._cache_dir.mkdir(parents=True, exist_ok=True)
         self._local = LocalStore(prefix=str(self._cache_dir.resolve()))
 
+    def cached_file(self, path: str) -> Path:
+        """Where the granule at `path` lives in the cache (it may not exist)."""
+        return self._local_path(path)
+
     def _local_path(self, path: str) -> Path:
         full_url = f"{self._prefix}/{path.lstrip('/')}"
         return cache_layout_path(self._cache_dir, full_url)

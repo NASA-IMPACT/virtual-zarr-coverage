@@ -35,6 +35,11 @@ class VerdictRow(TypedDict):
     """
 
     concept_id: str
+    # Name and archive size from CMR, for readable and weighted reporting.
+    # Absent on rows from digests written before they were carried.
+    short_name: NotRequired[str | None]
+    version: NotRequired[str | None]
+    num_granules: NotRequired[int | None]
     daac: str | None
     format_family: str | None
     skip_reason: str | None
@@ -59,6 +64,14 @@ class VarInfo(TypedDict):
     decode_attrs: NotRequired[dict[str, str]]
     # Fill value of the stored array (the HDF5 or Zarr one, not CF's).
     storage_fill_value: NotRequired[str | None]
+    # Attributes that say what the variable is (long_name, standard_name,
+    # valid range). Not compared; kept as evidence for reviewing a units
+    # difference.
+    descriptive_attrs: NotRequired[dict[str, str]]
+    # Digest of the codec chain including its parameters.
+    codec_config: NotRequired[str]
+    # True when the chunk manifest has chunks with no reference.
+    unwritten_chunks: NotRequired[bool]
 
 
 class CoordInfo(TypedDict):
@@ -71,6 +84,7 @@ class CoordInfo(TypedDict):
     min: str | int | float | None
     max: str | int | float | None
     decode_attrs: NotRequired[dict[str, str]]
+    descriptive_attrs: NotRequired[dict[str, str]]
 
 
 class Fingerprint(TypedDict):

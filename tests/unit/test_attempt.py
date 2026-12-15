@@ -352,6 +352,9 @@ def test_run_attempt_resumes(tmp_state_path: Path, tmp_results_dir: Path, monkey
     cols["timed_out_phase"].append(None)
     cols["duration_s"].append(0.2)
     cols["fingerprint"].append(None)
+    for name in cols:
+        if name.startswith("read_"):
+            cols[name].append(None)
     pq.write_table(pa.table(cols, schema=_SCHEMA), shard_dir / "part-0000.parquet")
 
     attempts = []

@@ -38,6 +38,7 @@ def _write_granule(
     dtype: str = "float32",
     steps: int = 1,
     extra_variable: bool = False,
+    complevel: int = 4,
 ) -> Path:
     """A granule of `steps` daily steps: ``temp(time, lat, lon)``, deflated."""
     time = (
@@ -62,6 +63,7 @@ def _write_granule(
     temp_encoding: dict[str, Any] = {
         "chunksizes": chunks,
         "zlib": True,
+        "complevel": complevel,
         "shuffle": shuffle,
         "_FillValue": np.dtype(dtype).type(fill_value),
         "dtype": dtype,
@@ -210,6 +212,12 @@ _COMBINE_CASES = {
     ),
     DifferenceKind.PACKING_DIFFERS: ({"scale_factor": 0.5}, {"scale_factor": 0.25}),
     DifferenceKind.FILL_VALUE_DIFFERS: ({}, {"fill_value": -32767.0}),
+    DifferenceKind.MISSING_VALUE_MARKER_DIFFERS: ({}, {"fill_value": -32767.0}),
+    DifferenceKind.CONCAT_CHUNK_LENGTH_DIFFERS: (
+        {"steps": 2, "chunks": (1, 4, 5)},
+        {"steps": 2, "chunks": (2, 4, 5)},
+    ),
+    DifferenceKind.CODEC_PARAMETERS_DIFFER: ({"complevel": 1}, {"complevel": 9}),
 }
 
 
@@ -237,3 +245,89 @@ def test_a_difference_is_silent_exactly_when_a_real_combine_does_not_raise(
         assert result.verdict is CubabilityVerdict.FEASIBLE
     else:
         assert result.verdict is CubabilityVerdict.INCOMPATIBLE
+
+
+def test_granules_that_stack_on_a_new_dimension_really_do(tmp_path: Path):
+    """Same layout, same coordinates: nothing to concatenate along."""
+    datasets = [
+        _virtual_dataset(_write_granule(tmp_path / "p0.nc", day=0)),
+        _virtual_dataset(_write_granule(tmp_path / "p1.nc", day=0)),
+    ]
+    result = check_cubability([extract_fingerprint(ds) for ds in datasets])
+    assert result.verdict is CubabilityVerdict.FEASIBLE
+    assert [d.kind for d in result.differences] == [DifferenceKind.NEEDS_NEW_DIMENSION]
+
+    stacked = xr.concat(datasets, dim="granule", coords="minimal", compat="override")
+
+    assert stacked["temp"].dims == ("granule", "time", "lat", "lon")
+
+
+def test_coincident_granules_combine_without_raising(tmp_path: Path):
+    """Which is why they are reported: the joined axis silently repeats."""
+    datasets = [
+        _virtual_dataset(_write_granule(tmp_path / "a.nc", day=0)),
+        _virtual_dataset(_write_granule(tmp_path / "a_reprocessed.nc", day=0)),
+        _virtual_dataset(_write_granule(tmp_path / "b.nc", day=1)),
+    ]
+    result = check_cubability([extract_fingerprint(ds) for ds in datasets])
+    assert [d.kind for d in result.differences] == [DifferenceKind.COINCIDENT_GRANULES]
+    assert result.differences[0].silent is True
+
+    joined = xr.concat(datasets, dim="time", coords="minimal", compat="override")
+
+    assert joined.sizes["time"] == 3
+
+
+def test_unwritten_chunks_are_seen_in_the_manifest(tmp_path: Path):
+    import h5py
+
+    path = tmp_path / "sparse.nc"
+    with h5py.File(path, "w") as f:
+        temp = f.create_dataset(
+            "temp", shape=(4, 4), chunks=(2, 2), dtype="f4", fillvalue=-1
+        )
+        temp[0:2, 0:2] = 1.0  # one of four chunks
+        full = f.create_dataset("full", shape=(4, 4), chunks=(2, 2), dtype="f4")
+        full[:] = 1.0
+        for name in ("y", "x"):
+            f.create_dataset(name, data=np.arange(4.0))
+            f[name].make_scale(name)
+        for dataset in (temp, full):
+            dataset.dims[0].attach_scale(f["y"])
+            dataset.dims[1].attach_scale(f["x"])
+
+    fp = _fingerprint(path)
+
+    assert fp["data_vars"]["temp"]["unwritten_chunks"] is True
+    assert fp["data_vars"]["full"]["unwritten_chunks"] is False
+
+
+def test_codec_parameters_are_part_of_the_fingerprint(tmp_path: Path):
+    low = _fingerprint(_write_granule(tmp_path / "l1.nc", complevel=1))
+    high = _fingerprint(_write_granule(tmp_path / "l9.nc", complevel=9))
+    again = _fingerprint(_write_granule(tmp_path / "l9b.nc", complevel=9))
+    assert low["data_vars"]["temp"]["codecs"] == high["data_vars"]["temp"]["codecs"]
+    assert (
+        low["data_vars"]["temp"]["codec_config"]
+        != high["data_vars"]["temp"]["codec_config"]
+    )
+    assert (
+        high["data_vars"]["temp"]["codec_config"]
+        == again["data_vars"]["temp"]["codec_config"]
+    )
+
+
+def test_descriptive_attributes_are_recorded_for_review(tmp_path: Path):
+    import h5py
+
+    path = _write_granule(tmp_path / "a.nc")
+    with h5py.File(path, "a") as f:
+        f["temp"].attrs["long_name"] = "air temperature"
+        f["temp"].attrs["standard_name"] = "air_temperature"
+        f["temp"].attrs["valid_min"] = np.float32(150.0)
+
+    described = _fingerprint(path)["data_vars"]["temp"]["descriptive_attrs"]
+
+    assert described["long_name"] == "air temperature"
+    assert described["standard_name"] == "air_temperature"
+    assert described["valid_min"] == "150.0"

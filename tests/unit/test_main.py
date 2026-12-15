@@ -120,6 +120,9 @@ def _write_attempt_shard_for_collection(
     cols["timed_out_phase"].append(None)
     cols["duration_s"].append(0.1)
     cols["fingerprint"].append(None)
+    for name in cols:
+        if name.startswith("read_"):
+            cols[name].append(None)
     pq.write_table(pa.table(cols, schema=_SCHEMA), shard_dir / "part-0000.parquet")
 
 
@@ -634,3 +637,17 @@ def test_compare_rejects_a_csv_without_the_scores_columns(
 
     assert result.exit_code != 0
     assert "virtualizability.csv" in result.output
+
+
+def test_attempt_read_check_needs_the_local_cache(tmp_path: Path, monkeypatch) -> None:
+    """Only --access external has the granule on disk to compare against."""
+    from vzc.__main__ import cli
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "output").mkdir()
+    _seed_state(tmp_path / "output" / "state.json")
+
+    result = CliRunner().invoke(cli, ["attempt", "--access", "direct", "--read-check"])
+
+    assert result.exit_code != 0
+    assert "--access external" in result.output

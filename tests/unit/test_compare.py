@@ -139,10 +139,10 @@ def test_agree_when_neither_can_parse():
 
 
 def test_blind_spot_when_the_deciding_criterion_is_one_the_survey_lacks():
-    score = _score(grade="B", blocker="T: no time dimension; P-sz: small chunks")
+    score = _score(grade="B", blocker="G: two grids; P-sz: small chunks")
     row = _one(score, _compared())
     assert row.label is Label.BLIND_SPOT
-    assert "not measured here: P-sz, T" in row.notes
+    assert "not measured here: G, P-sz" in row.notes
 
 
 def test_blind_spot_when_the_survey_never_compared_the_granules():
@@ -274,3 +274,40 @@ def test_extents_differing_on_two_axes_match_the_scores_concat_column():
     """The scores file 'granules differ in extent on two axes' under concat_ok."""
     score = _score(grade="D", concat_ok="no", blocker="H3: extents differ")
     assert _one(score, _compared(DifferenceKind.DIM_SIZE_DIFFERS)).label is Label.AGREE
+
+
+def test_no_time_dimension_matches_granules_that_need_a_new_dimension():
+    score = _score(grade="B", time_dim="no", blocker="T: no time dimension")
+    row = _one(score, _compared(DifferenceKind.NEEDS_NEW_DIMENSION))
+    assert row.label is Label.AGREE
+
+
+def test_disagree_when_the_scores_see_a_time_dimension_and_the_survey_does_not():
+    score = _score(time_dim="yes")
+    row = _one(score, _compared(DifferenceKind.NEEDS_NEW_DIMENSION))
+    assert row.label is Label.DISAGREE
+    assert "time dimension (T)" in row.notes
+
+
+def test_a_scores_table_without_a_time_dim_column_still_compares():
+    assert _one(_score(), _compared()).label is Label.AGREE
+
+
+def test_a_collection_excluded_by_level_is_compared_on_what_was_measured():
+    """SWOT: L2, so excluded from the cube rate, but its granules were compared."""
+    cube = _compared(DifferenceKind.CHUNK_SHAPE_DIFFERS)
+    cube.verdict = CubabilityVerdict.EXCLUDED_BY_POLICY
+    score = _score(grade="D", chunk_shape_stable="no", blocker="H2: chunk shape")
+    assert _one(score, cube).label is Label.AGREE
+
+
+def test_a_chunk_length_change_along_the_join_axis_matches_the_chunk_shape_column():
+    score = _score(grade="D", chunk_shape_stable="no", blocker="H2: chunk shape")
+    row = _one(score, _compared(DifferenceKind.CONCAT_CHUNK_LENGTH_DIFFERS))
+    assert row.label is Label.AGREE
+
+
+def test_a_missing_value_marker_change_matches_the_cf_column():
+    score = _score(grade="C", cf_stable="no", blocker="S1: fill values differ")
+    row = _one(score, _compared(DifferenceKind.MISSING_VALUE_MARKER_DIFFERS))
+    assert row.label is Label.AGREE

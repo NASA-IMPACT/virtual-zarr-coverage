@@ -78,7 +78,12 @@ _CRITERIA: tuple[_Criterion, ...] = (
         "H2",
         "chunk shape",
         frozenset({"no"}),
-        frozenset({DifferenceKind.CHUNK_SHAPE_DIFFERS}),
+        frozenset(
+            {
+                DifferenceKind.CHUNK_SHAPE_DIFFERS,
+                DifferenceKind.CONCAT_CHUNK_LENGTH_DIFFERS,
+            }
+        ),
     ),
     _Criterion(
         "concat_ok",
@@ -113,6 +118,13 @@ _CRITERIA: tuple[_Criterion, ...] = (
         frozenset({DifferenceKind.VARIABLES_DIFFER}),
     ),
     _Criterion(
+        "time_dim",
+        "T",
+        "time dimension",
+        frozenset({"no", "partial"}),
+        frozenset({DifferenceKind.NEEDS_NEW_DIMENSION}),
+    ),
+    _Criterion(
         "cf_stable",
         "S1",
         "CF attributes",
@@ -121,6 +133,7 @@ _CRITERIA: tuple[_Criterion, ...] = (
             {
                 DifferenceKind.TIME_ENCODING_DIFFERS,
                 DifferenceKind.PACKING_DIFFERS,
+                DifferenceKind.MISSING_VALUE_MARKER_DIFFERS,
                 DifferenceKind.UNITS_DIFFER,
             }
         ),

@@ -130,11 +130,16 @@ def test_incompatible_concat_coord_overlap():
     assert "overlaps or reverses" in r.reason
 
 
-def test_inconclusive_no_varying_dim():
+def test_granules_with_no_varying_dim_join_along_a_new_dimension():
+    """SWOT passes, or daily files with no time axis: one layout, nothing to
+    concatenate along, so they stack on a dimension the store adds."""
     fps = [_fp(), _fp()]  # identical
     r = check_cubability(fps)
-    assert r.verdict is CubabilityVerdict.INCONCLUSIVE
-    assert "cannot identify" in r.reason
+    assert r.verdict is CubabilityVerdict.FEASIBLE
+    assert r.concat_dim is None
+    assert _kinds(r) == [DifferenceKind.NEEDS_NEW_DIMENSION]
+    assert r.differences[0].silent is True
+    assert r.remedy_tier is RemedyTier.BUILD_OPTION
 
 
 def test_inconclusive_ambiguous_concat_dim():
@@ -291,20 +296,21 @@ def test_cf_fill_value_difference_is_a_packing_difference():
     fps = _pair()
     fps[0]["data_vars"]["temp"]["decode_attrs"] = {"_FillValue": "-9999.0"}
     fps[1]["data_vars"]["temp"]["decode_attrs"] = {"_FillValue": "-32767.0"}
-    assert _kinds(check_cubability(fps)) == [DifferenceKind.PACKING_DIFFERS]
+    assert _kinds(check_cubability(fps)) == [
+        DifferenceKind.MISSING_VALUE_MARKER_DIFFERS
+    ]
 
 
-def test_data_variable_units_difference_has_no_known_route():
+def test_data_variable_units_difference_is_silent():
     fps = _pair()
     fps[0]["data_vars"]["temp"]["decode_attrs"] = {"units": "K"}
     fps[1]["data_vars"]["temp"]["decode_attrs"] = {"units": "degC"}
     r = check_cubability(fps)
     assert _kinds(r) == [DifferenceKind.UNITS_DIFFER]
     assert r.differences[0].silent is True
-    assert r.remedy_tier is RemedyTier.NO_KNOWN_ROUTE
 
 
-def test_storage_fill_value_difference_is_silent_and_needs_a_prototype():
+def test_storage_fill_value_difference_is_silent():
     fps = _pair()
     fps[0]["data_vars"]["temp"]["storage_fill_value"] = "0.0"
     fps[1]["data_vars"]["temp"]["storage_fill_value"] = "-9999.0"
@@ -312,7 +318,6 @@ def test_storage_fill_value_difference_is_silent_and_needs_a_prototype():
     assert r.verdict is CubabilityVerdict.FEASIBLE
     assert _kinds(r) == [DifferenceKind.FILL_VALUE_DIFFERS]
     assert r.differences[0].silent is True
-    assert r.remedy_tier is RemedyTier.PROTOTYPE
 
 
 def test_fingerprints_without_attributes_claim_no_attribute_difference():
@@ -329,7 +334,7 @@ def test_chunk_length_change_along_the_concat_dim_is_incompatible():
     fps[1]["data_vars"]["temp"]["chunks"] = [5, 5, 10]
     r = check_cubability(fps)
     assert r.verdict is CubabilityVerdict.INCOMPATIBLE
-    assert _kinds(r) == [DifferenceKind.CHUNK_SHAPE_DIFFERS]
+    assert _kinds(r) == [DifferenceKind.CONCAT_CHUNK_LENGTH_DIFFERS]
     assert "time" in r.differences[0].detail
 
 
@@ -359,7 +364,10 @@ def test_chunk_shape_difference_is_reported_without_a_concat_dim():
     fps[1]["data_vars"]["temp"]["chunks"] = [1, 2, 10]
     r = check_cubability(fps)
     assert r.verdict is CubabilityVerdict.INCOMPATIBLE
-    assert _kinds(r) == [DifferenceKind.CHUNK_SHAPE_DIFFERS]
+    assert _kinds(r) == [
+        DifferenceKind.NEEDS_NEW_DIMENSION,
+        DifferenceKind.CHUNK_SHAPE_DIFFERS,
+    ]
 
 
 def test_too_few_fingerprints_have_no_remedy_tier():
@@ -426,10 +434,24 @@ def test_no_tier_is_claimed_when_no_concat_dim_was_found_and_nothing_differed():
 
 
 def test_kinds_checked_leaves_out_the_checks_that_need_a_concat_dim():
-    r = check_cubability([_fp(), _fp()])  # identical: no concat dim
+    fps = [
+        _fp(time_size=8, time_hash="a", time_min=0, time_max=7),
+        _fp(time_size=10, time_hash="b", time_min=8, time_max=17),
+    ]
+    fps[1]["dims"]["lat"] = 6  # two candidates: ambiguous
+    r = check_cubability(fps)
     assert DifferenceKind.CHUNK_SHAPE_DIFFERS in r.kinds_checked
     assert DifferenceKind.INTERIOR_PARTIAL_CHUNK not in r.kinds_checked
     assert DifferenceKind.DIM_SIZE_DIFFERS not in r.kinds_checked
+    assert DifferenceKind.NEEDS_NEW_DIMENSION not in r.kinds_checked
+
+
+def test_every_structural_check_counts_as_run_when_granules_stack():
+    """With no varying dim there is nothing for the concat checks to find."""
+    r = check_cubability([_fp(), _fp()])
+    assert DifferenceKind.INTERIOR_PARTIAL_CHUNK in r.kinds_checked
+    assert DifferenceKind.DIM_SIZE_DIFFERS in r.kinds_checked
+    assert DifferenceKind.NEEDS_NEW_DIMENSION in r.kinds_checked
 
 
 def test_kinds_checked_includes_the_concat_checks_when_a_concat_dim_is_found():
@@ -480,7 +502,7 @@ def test_partial_chunk_is_reported_alongside_a_chunk_length_change():
     fps[0]["data_vars"]["temp"]["chunks"] = [4, 5, 10]
     fps[1]["data_vars"]["temp"]["chunks"] = [3, 5, 10]
     assert _kinds(check_cubability(fps)) == [
-        DifferenceKind.CHUNK_SHAPE_DIFFERS,
+        DifferenceKind.CONCAT_CHUNK_LENGTH_DIFFERS,
         DifferenceKind.INTERIOR_PARTIAL_CHUNK,
     ]
 
@@ -521,3 +543,267 @@ def test_chunks_named_by_dimension_are_fingerprinted_as_lengths():
     ds = xr.Dataset({"temp": (("time", "lat"), np.zeros((4, 3)))})
     ds["temp"].encoding["preferred_chunks"] = {"time": 2, "lat": 3}
     assert extract_fingerprint(ds)["data_vars"]["temp"]["chunks"] == [2, 3]
+
+
+# --- Lessons from a hand-built SWOT cube ------------------------------------
+
+
+def test_two_granules_covering_the_same_span_are_coincident_not_overlapping():
+    """A forward-stream file and its reprocessed replacement fill one slot."""
+    fps = [
+        _fp(time_hash="a", time_min=0, time_max=9),
+        _fp(time_hash="a", time_min=0, time_max=9),
+        _fp(time_hash="b", time_min=10, time_max=19),
+    ]
+    r = check_cubability(fps)
+    assert _kinds(r) == [DifferenceKind.COINCIDENT_GRANULES]
+    assert r.remedy_tier is RemedyTier.BUILD_OPTION
+
+
+def test_partly_overlapping_granules_are_still_an_overlap():
+    fps = [
+        _fp(time_hash="a", time_min=0, time_max=9),
+        _fp(time_hash="b", time_min=5, time_max=15),
+    ]
+    assert _kinds(check_cubability(fps)) == [DifferenceKind.CONCAT_COORD_OVERLAPS]
+
+
+def test_codec_parameter_change_is_seen_when_the_codec_names_match():
+    fps = _pair()
+    fps[0]["data_vars"]["temp"]["codec_config"] = "level-4"
+    fps[1]["data_vars"]["temp"]["codec_config"] = "level-9"
+    r = check_cubability(fps)
+    assert _kinds(r) == [DifferenceKind.CODEC_PARAMETERS_DIFFER]
+
+
+def test_codec_parameters_are_not_reported_on_top_of_a_codec_change():
+    fps = _pair(codecs=("Zstd",))
+    fps[0]["data_vars"]["temp"]["codec_config"] = "x"
+    fps[1]["data_vars"]["temp"]["codec_config"] = "y"
+    assert _kinds(check_cubability(fps)) == [DifferenceKind.CODECS_DIFFER]
+
+
+def _fill_pair(*, unwritten):
+    fps = _pair()
+    fps[0]["data_vars"]["temp"]["storage_fill_value"] = "0.0"
+    fps[1]["data_vars"]["temp"]["storage_fill_value"] = "-9999.0"
+    if unwritten is not None:
+        fps[0]["data_vars"]["temp"]["unwritten_chunks"] = False
+        fps[1]["data_vars"]["temp"]["unwritten_chunks"] = unwritten
+    return fps
+
+
+def test_fill_difference_needs_only_a_build_option_when_every_chunk_is_written():
+    r = check_cubability(_fill_pair(unwritten=False))
+    assert _kinds(r) == [DifferenceKind.FILL_VALUE_DIFFERS]
+    assert r.remedy_tier is RemedyTier.BUILD_OPTION
+
+
+def test_fill_difference_needs_a_prototype_when_a_granule_has_unwritten_chunks():
+    r = check_cubability(_fill_pair(unwritten=True))
+    assert _kinds(r) == [DifferenceKind.UNWRITTEN_CHUNK_FILL_DIFFERS]
+    assert r.differences[0].silent is True
+    assert r.remedy_tier is RemedyTier.PROTOTYPE
+
+
+def test_fill_difference_without_chunk_information_says_so():
+    r = check_cubability(_fill_pair(unwritten=None))
+    assert _kinds(r) == [DifferenceKind.FILL_VALUE_DIFFERS]
+    assert "not recorded" in r.differences[0].detail
+
+
+def test_a_difference_names_the_granules_on_each_side():
+    """A sample can straddle two eras of a record; say where the line falls."""
+    fps = [
+        _fp(time_hash="a", time_min=0, time_max=9),
+        _fp(time_hash="b", time_min=10, time_max=19),
+        _fp(time_hash="c", time_min=20, time_max=29, codecs=("Zstd",)),
+    ]
+    r = check_cubability(fps, labels=["G-2019", "G-2020", "G-2021"])
+    detail = r.differences[0].detail
+    assert "G-2019, G-2020" in detail
+    assert "G-2021" in detail
+    assert detail.index("G-2020") < detail.index("G-2021")
+
+
+def test_details_are_unchanged_without_labels():
+    r = check_cubability(_pair(codecs=("Zstd",)))
+    assert r.differences[0].detail.endswith("('Zstd',)\"]")
+
+
+# --- Units differences: a category for expert review ------------------------
+
+
+def _units_pair(first: dict, second: dict, **attrs):
+    fps = [
+        _fp(time_hash="a", time_min=0, time_max=9),
+        _fp(time_hash="b", time_min=10, time_max=19),
+        _fp(time_hash="c", time_min=20, time_max=29),
+    ]
+    for fp, decode in zip(fps, (first, first, second)):
+        fp["data_vars"]["temp"]["decode_attrs"] = dict(decode)
+    for key, values in attrs.items():
+        for fp, value in zip(fps, values):
+            fp["data_vars"]["temp"].setdefault("descriptive_attrs", {})[key] = value
+    return fps
+
+
+def test_units_difference_is_for_review_not_a_dead_end():
+    r = check_cubability(_units_pair({"units": "K"}, {"units": "degC"}))
+    assert _kinds(r) == [DifferenceKind.UNITS_DIFFER]
+    assert r.differences[0].tier is RemedyTier.NEEDS_REVIEW
+    assert r.remedy_tier is RemedyTier.NEEDS_REVIEW
+    assert r.verdict is CubabilityVerdict.FEASIBLE
+
+
+def test_needs_review_ranks_above_a_build_option_and_below_a_prototype():
+    order = list(RemedyTier)
+    assert (
+        order.index(RemedyTier.BUILD_OPTION)
+        < order.index(RemedyTier.NEEDS_REVIEW)
+        < order.index(RemedyTier.PROTOTYPE)
+    )
+
+
+def test_units_evidence_says_which_granules_state_which_units():
+    fps = _units_pair({"units": "K"}, {"units": "degC"})
+    r = check_cubability(fps, labels=["G-2019", "G-2020", "G-2021"])
+    evidence = r.differences[0].evidence
+    assert evidence["variable"] == "temp"
+    assert evidence["role"] == "data variable"
+    assert [(s["units"], s["granules"]) for s in evidence["sides"]] == [
+        ("K", ["G-2019", "G-2020"]),
+        ("degC", ["G-2021"]),
+    ]
+
+
+def test_units_evidence_carries_what_an_expert_needs_to_judge_it():
+    """Names say what the variable is; packing says whether the numbers moved."""
+    fps = _units_pair(
+        {"units": "fraction", "scale_factor": "0.01"},
+        {"units": "percent", "scale_factor": "1.0"},
+        long_name=["sea ice fraction", "sea ice fraction", "sea ice percent"],
+        standard_name=["sea_ice_area_fraction"] * 3,
+        valid_max=["1.0", "1.0", "100.0"],
+    )
+    (units,) = [
+        d
+        for d in check_cubability(fps).differences
+        if d.kind is DifferenceKind.UNITS_DIFFER
+    ]
+    sides = units.evidence["sides"]
+    assert sides[0]["long_name"] == ["sea ice fraction"]
+    assert sides[1]["long_name"] == ["sea ice percent"]
+    assert sides[0]["standard_name"] == ["sea_ice_area_fraction"]
+    assert sides[0]["valid_max"] == ["1.0"]
+    assert sides[1]["valid_max"] == ["100.0"]
+    assert sides[0]["scale_factor"] == ["0.01"]
+    assert sides[1]["scale_factor"] == ["1.0"]
+    assert sides[0]["dtype"] == ["float32"]
+
+
+def test_units_evidence_flags_a_difference_of_spelling_only():
+    spelled = check_cubability(_units_pair({"units": "mg m^-3"}, {"units": "MG M^-3"}))
+    real = check_cubability(_units_pair({"units": "K"}, {"units": "degC"}))
+    assert spelled.differences[0].evidence["spelling_only"] is True
+    assert real.differences[0].evidence["spelling_only"] is False
+
+
+def test_units_evidence_numbers_granules_when_no_labels_are_given():
+    r = check_cubability(_units_pair({"units": "K"}, {"units": "degC"}))
+    sides = r.differences[0].evidence["sides"]
+    assert sides[0]["granules"] == ["granule 1", "granule 2"]
+    assert sides[1]["granules"] == ["granule 3"]
+
+
+def test_coordinate_units_difference_is_marked_as_a_coordinate():
+    fps = _pair()
+    fps[0]["coords"]["lat"]["decode_attrs"] = {"units": "degrees_north"}
+    fps[1]["coords"]["lat"]["decode_attrs"] = {"units": "degree_north"}
+    for fp in fps:
+        for entry in [*fp["data_vars"].values(), *fp["coords"].values()]:
+            entry.setdefault("decode_attrs", {})
+    r = check_cubability(fps)
+    assert r.differences[0].evidence["role"] == "coordinate"
+
+
+def test_other_kinds_carry_no_evidence():
+    r = check_cubability(_pair(codecs=("Zstd",)))
+    assert r.differences[0].evidence is None
+
+
+# --- Finer kinds -------------------------------------------------------------
+
+
+def test_chunk_changes_on_and_off_the_join_axis_are_separate_differences():
+    """They need different things: a variable-chunk grid, or virtual shards."""
+    fps = _pair()
+    fps[1]["data_vars"]["temp"]["chunks"] = [5, 2, 10]
+    r = check_cubability(fps)
+    assert _kinds(r) == [
+        DifferenceKind.CHUNK_SHAPE_DIFFERS,
+        DifferenceKind.CONCAT_CHUNK_LENGTH_DIFFERS,
+    ]
+    assert "lat" in r.differences[0].detail and "time" not in r.differences[0].detail
+    assert "time" in r.differences[1].detail and "lat" not in r.differences[1].detail
+
+
+def test_scale_and_missing_value_marker_changes_are_separate_differences():
+    fps = _pair()
+    fps[0]["data_vars"]["temp"]["decode_attrs"] = {
+        "scale_factor": "0.01",
+        "missing_value": "-9999.0",
+    }
+    fps[1]["data_vars"]["temp"]["decode_attrs"] = {
+        "scale_factor": "0.1",
+        "missing_value": "-1.0",
+    }
+    r = check_cubability(fps)
+    assert _kinds(r) == [
+        DifferenceKind.PACKING_DIFFERS,
+        DifferenceKind.MISSING_VALUE_MARKER_DIFFERS,
+    ]
+    assert "missing_value" not in r.differences[0].detail
+    assert "scale_factor" not in r.differences[1].detail
+    assert all(d.silent for d in r.differences)
+
+
+# --- "Joins cleanly": the number the headlines count -------------------------
+
+
+def test_matching_granules_join_cleanly():
+    assert check_cubability(_pair()).joins_cleanly is True
+
+
+def test_a_build_option_still_joins_cleanly():
+    fps = _pair()
+    fps[0]["coords"]["time"]["decode_attrs"] = {"units": "minutes since 2020-01-01"}
+    fps[1]["coords"]["time"]["decode_attrs"] = {"units": "minutes since 2020-01-02"}
+    assert check_cubability(fps).joins_cleanly is True
+
+
+def test_a_silent_difference_that_leaves_values_in_doubt_does_not_join_cleanly():
+    """FEASIBLE says a combine will not raise, not that its result is right."""
+    fps = _pair()
+    fps[0]["data_vars"]["temp"]["decode_attrs"] = {"scale_factor": "0.01"}
+    fps[1]["data_vars"]["temp"]["decode_attrs"] = {"scale_factor": "0.1"}
+    r = check_cubability(fps)
+    assert r.verdict is CubabilityVerdict.FEASIBLE
+    assert r.joins_cleanly is False
+
+
+def test_a_units_difference_awaiting_review_does_not_join_cleanly():
+    fps = _pair()
+    fps[0]["data_vars"]["temp"]["decode_attrs"] = {"units": "K"}
+    fps[1]["data_vars"]["temp"]["decode_attrs"] = {"units": "degC"}
+    assert check_cubability(fps).joins_cleanly is False
+
+
+def test_incompatible_granules_do_not_join_cleanly():
+    assert check_cubability(_pair(codecs=("Zstd",))).joins_cleanly is False
+
+
+def test_a_feasible_result_recorded_before_tiers_existed_counts_as_before():
+    from vzc.pipeline._cubability import CubabilityResult
+
+    assert CubabilityResult(CubabilityVerdict.FEASIBLE).joins_cleanly is True
