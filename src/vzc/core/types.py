@@ -9,7 +9,7 @@ verdicts, and per-granule structural fingerprints used by Cubability.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 
 class PendingGranule(TypedDict):
@@ -53,6 +53,12 @@ class VarInfo(TypedDict):
     chunks: list[int]
     fill_value: str | None
     codecs: list[str]
+    # Attributes a CF decoder reads (units, calendar, scale_factor, add_offset,
+    # _FillValue, missing_value), as strings. Absent on fingerprints recorded
+    # before these were captured.
+    decode_attrs: NotRequired[dict[str, str]]
+    # Fill value of the stored array (the HDF5 or Zarr one, not CF's).
+    storage_fill_value: NotRequired[str | None]
 
 
 class CoordInfo(TypedDict):
@@ -64,6 +70,7 @@ class CoordInfo(TypedDict):
     values_hash: str
     min: str | int | float | None
     max: str | int | float | None
+    decode_attrs: NotRequired[dict[str, str]]
 
 
 class Fingerprint(TypedDict):

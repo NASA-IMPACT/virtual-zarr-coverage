@@ -450,8 +450,8 @@ def test_render_report_contains_counts(tmp_state_path, tmp_results_dir, tmp_path
     assert "FEASIBLE" in text
     assert "## Collections" in text
     assert (
-        "| concept_id | daac | format | parse | dataset | datatree | cube | top_bucket |"
-        in text
+        "| concept_id | daac | format | parse | dataset | datatree | cube | "
+        "remedy tier | top_bucket |" in text
     )
     assert "| C1 |" in text
     assert "| C2 |" in text
@@ -723,3 +723,94 @@ def _locked_sample_payload() -> dict:
 # Snapshot/provenance functionality (--locked-sample, --export, --snapshot-date,
 # --label, --description, --no-render) moved from `report` to `run` in the CLI
 # simplification. See tests/unit/test_snapshot.py for coverage of those flows.
+
+
+def _diff_result(verdict, *kinds):
+    from vzc.pipeline._cubability import (
+        CubabilityResult,
+        Difference,
+        hardest_tier,
+    )
+
+    differences = [Difference(k, "temp", f"temp: {k.value}") for k in kinds]
+    return CubabilityResult(
+        verdict,
+        concat_dim="time",
+        differences=differences,
+        remedy_tier=hardest_tier(differences),
+    )
+
+
+def _difference_report() -> str:
+    from vzc.pipeline._cubability import (
+        CubabilityResult,
+        CubabilityVerdict,
+        DifferenceKind,
+    )
+    from vzc.render._markdown import render_report
+
+    cube_results = {
+        "C_SAME": _diff_result(CubabilityVerdict.FEASIBLE),
+        "C_TIME": _diff_result(
+            CubabilityVerdict.FEASIBLE, DifferenceKind.TIME_ENCODING_DIFFERS
+        ),
+        "C_CODEC": _diff_result(
+            CubabilityVerdict.INCOMPATIBLE,
+            DifferenceKind.CODECS_DIFFER,
+            DifferenceKind.FILL_VALUE_DIFFERS,
+        ),
+        "C_SKIPPED": CubabilityResult(CubabilityVerdict.NOT_ATTEMPTED),
+    }
+    verdicts = [
+        {
+            "concept_id": cid,
+            "daac": "PODAAC",
+            "format_family": "NETCDF4",
+            "skip_reason": None,
+            "processing_level": "3",
+            "parse_verdict": "all_pass",
+            "dataset_verdict": "all_pass",
+            "datatree_verdict": "all_pass",
+            "top_bucket": "",
+        }
+        for cid in cube_results
+    ]
+    return render_report(verdicts, {}, {}, cube_results, [], [])
+
+
+def _table_row(text: str, first_cell: str) -> str:
+    """The Markdown table row whose first cell is ``first_cell``."""
+    rows = [line for line in text.splitlines() if line.startswith(f"| {first_cell} |")]
+    assert len(rows) == 1, rows
+    return rows[0]
+
+
+def test_report_counts_compared_collections_by_remedy_tier():
+    text = _difference_report()
+    assert "### What it would take to join the granules" in text
+    assert _table_row(text, "NO_DIFFERENCE").split("|")[2].strip() == "1"
+    assert _table_row(text, "BUILD_OPTION").split("|")[2].strip() == "1"
+    assert _table_row(text, "PROTOTYPE").split("|")[2].strip() == "1"
+    assert _table_row(text, "NO_KNOWN_ROUTE").split("|")[2].strip() == "0"
+
+
+def test_report_lists_each_difference_kind_with_its_collections():
+    text = _difference_report()
+    row = _table_row(text, "TIME_ENCODING_DIFFERS")
+    assert "BUILD_OPTION" in row
+    assert "C_TIME" in row
+    row = _table_row(text, "CODECS_DIFFER")
+    assert "PROTOTYPE" in row
+    assert "C_CODEC" in row
+
+
+def test_report_marks_which_differences_are_silent():
+    text = _difference_report()
+    assert _table_row(text, "FILL_VALUE_DIFFERS").split("|")[3].strip() == "yes"
+    assert _table_row(text, "CODECS_DIFFER").split("|")[3].strip() == "no"
+
+
+def test_collections_table_shows_the_remedy_tier():
+    text = _difference_report()
+    assert "BUILD_OPTION" in _table_row(text, "C_TIME")
+    assert "PROTOTYPE" in _table_row(text, "C_CODEC")

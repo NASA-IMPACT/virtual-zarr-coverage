@@ -10,7 +10,14 @@ from collections import Counter
 from pathlib import Path
 from typing import Literal
 
-from vzc.pipeline._cubability import CubabilityResult, CubabilityVerdict
+from vzc.pipeline._cubability import (
+    DIFFERENCE_REMEDIES,
+    CubabilityResult,
+    CubabilityVerdict,
+    Difference,
+    DifferenceKind,
+    RemedyTier,
+)
 from vzc.core.processing_level import CUBE_MIN_RANK
 from vzc.render._aggregate import (
     RunMetadata,
@@ -71,19 +78,23 @@ def _render_collections_table(
         "full per-granule detail.\n"
     )
     lines.append(
-        "| concept_id | daac | format | parse | dataset | datatree | cube | top_bucket |"
+        "| concept_id | daac | format | parse | dataset | datatree | cube | "
+        "remedy tier | top_bucket |"
     )
-    lines.append("|---|---|---|---|---|---|---|---|")
+    lines.append("|---|---|---|---|---|---|---|---|---|")
     for v in sorted(
         verdicts,
         key=lambda r: (r["daac"] or "", r["format_family"] or "", r["concept_id"]),
     ):
-        cube = cube_results.get(v["concept_id"], _NOT_ATTEMPTED).verdict.value
+        cube_result = cube_results.get(v["concept_id"], _NOT_ATTEMPTED)
+        cube = cube_result.verdict.value
+        tier = cube_result.remedy_tier.value if cube_result.remedy_tier else "-"
         bucket = v.get("top_bucket", "")
         lines.append(
             f"| {v['concept_id']} | {v['daac'] or ''} | "
             f"{v['format_family'] or ''} | {v['parse_verdict']} | "
-            f"{v['dataset_verdict']} | {v['datatree_verdict']} | {cube} | {bucket or '-'} |"
+            f"{v['dataset_verdict']} | {v['datatree_verdict']} | {cube} | "
+            f"{tier} | {bucket or '-'} |"
         )
     lines.append("")
     return lines
@@ -204,6 +215,79 @@ def _render_skipped_by_format(
         for fmt, reason, n, _examples in rows:
             lines.append(f"| {fmt} | {reason} | {n} |")
     lines.append("")
+    return lines
+
+
+_TIER_MEANINGS: dict[RemedyTier, str] = {
+    RemedyTier.NO_DIFFERENCE: "The sampled granules agree on everything compared.",
+    RemedyTier.BUILD_OPTION: (
+        "Released tools give a correct store if it is built a particular way."
+    ),
+    RemedyTier.PROTOTYPE: (
+        "Joined so far only with codecs and store features that are not in "
+        "released Zarr, VirtualiZarr or Icechunk."
+    ),
+    RemedyTier.NO_KNOWN_ROUTE: (
+        "No way to present the granules as one array without rewriting or "
+        "reinterpreting the data is known to this survey."
+    ),
+}
+
+
+def _render_differences(cube_results: dict[str, CubabilityResult]) -> list[str]:
+    """Render what it would take to join each compared collection's granules.
+
+    A collection counts once, under the tier of its hardest difference. The
+    second table lists every kind of difference with the collections showing it.
+    """
+    compared = {cid: r for cid, r in cube_results.items() if r.remedy_tier is not None}
+    if not compared:
+        return []
+
+    lines = ["### What it would take to join the granules\n"]
+    lines.append(
+        f"{len(compared)} collection(s) had two or more granules compared. "
+        "Each is counted once, under its hardest difference. A verdict of "
+        "FEASIBLE says a combine would not raise; the tier says whether its "
+        "result can be trusted and what a join would need.\n"
+    )
+    by_tier: Counter[RemedyTier] = Counter(
+        r.remedy_tier for r in compared.values() if r.remedy_tier is not None
+    )
+    lines.append("| Remedy tier | Collections | Meaning |\n|---|---:|---|")
+    for tier in RemedyTier:
+        lines.append(f"| {tier.value} | {by_tier[tier]} | {_TIER_MEANINGS[tier]} |")
+    lines.append("")
+
+    collections_by_kind: dict[DifferenceKind, list[str]] = {}
+    example: dict[DifferenceKind, Difference] = {}
+    for cid, r in compared.items():
+        for d in r.differences:
+            cids = collections_by_kind.setdefault(d.kind, [])
+            if cid not in cids:
+                cids.append(cid)
+            example.setdefault(d.kind, d)
+    if collections_by_kind:
+        lines.append("### Differences between granules\n")
+        lines.append(
+            "Silent differences do not stop a combine with released tools, so "
+            "the verdict alone does not show them.\n"
+        )
+        lines.append(
+            "| Difference | Remedy tier | Silent | Collections | Example IDs | "
+            "What a join needs |\n|---|---|---|---:|---|---|"
+        )
+        for kind in DifferenceKind:
+            showing = collections_by_kind.get(kind)
+            if not showing:
+                continue
+            d = example[kind]
+            lines.append(
+                f"| {kind.value} | {d.tier.value} | "
+                f"{'yes' if d.silent else 'no'} | {len(showing)} | "
+                f"{', '.join(showing[:3])} | {DIFFERENCE_REMEDIES[kind]} |"
+            )
+        lines.append("")
     return lines
 
 
@@ -366,6 +450,8 @@ def render_report(
             ex = ", ".join(examples_by_reason[reason][:3])
             lines.append(f"| INCONCLUSIVE | {reason} | {n} | {ex} |")
         lines.append("")
+
+    lines.extend(_render_differences(cube_results))
 
     if "by_daac" in fs:
         lines.append("## By DAAC\n")
