@@ -1,0 +1,2400 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Track VirtualiZarr coverage of cloud-hosted NASA CMR collections.">
+      
+      
+        <meta name="author" content="Max Jones">
+      
+      
+        <link rel="canonical" href="https://nasa-impact.github.io/virtual-zarr-coverage/design/cost/">
+      
+      
+        <link rel="prev" href="../taxonomy/">
+      
+      
+        <link rel="next" href="../../api/discover/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>What a survey run costs - virtual-zarr-coverage</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../overrides/stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#what-a-survey-run-costs" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              
+  You're not viewing the latest version.
+  <a href="../../..">
+    <strong>Click here to go to latest.</strong>
+  </a>
+
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL("../.."),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="virtual-zarr-coverage" class="md-header__button md-logo" aria-label="virtual-zarr-coverage" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            virtual-zarr-coverage
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              What a survey run costs
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m14.3 16-.7-2h-3.2l-.7 2H7.8L11 7h2l3.2 9zM20 8.69V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12zm-9.15 3.96h2.3L12 9z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="blue-grey" data-md-color-accent="indigo"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_2" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="blue-grey" data-md-color-accent="indigo"  aria-label="Switch to system preference"  type="radio" name="__palette" id="__palette_2">
+    
+      <label class="md-header__button md-icon" title="Switch to system preference" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+          <a href="javascript:void(0)" class="md-search__icon md-icon" title="Share" aria-label="Share" data-clipboard data-clipboard-text="" data-md-component="search-share" tabindex="-1">
+            
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9a3 3 0 0 0-3 3 3 3 0 0 0 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.15c-.05.21-.08.43-.08.66 0 1.61 1.31 2.91 2.92 2.91s2.92-1.3 2.92-2.91A2.92 2.92 0 0 0 18 16.08"/></svg>
+          </a>
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/NASA-IMPACT/virtual-zarr-coverage" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    virtual-zarr-coverage
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="virtual-zarr-coverage" class="md-nav__button md-logo" aria-label="virtual-zarr-coverage" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    virtual-zarr-coverage
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/NASA-IMPACT/virtual-zarr-coverage" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    virtual-zarr-coverage
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    virtual-zarr-coverage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../results/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Results
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Results
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../results/history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage over time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Design
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Design
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Survey design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../taxonomy/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Failure Taxonomy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What a survey run costs
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What a survey run costs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-short-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The short version
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#axis-1-how-many-collections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Axis 1: how many collections
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#axis-2-how-many-granules-per-collection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Axis 2: how many granules per collection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#granules-opened" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Granules opened
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-time-is-estimated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How time is estimated
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-us-west-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In us-west-2
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#storage-tiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storage tiers
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Storage tiers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#archive-tiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Archive tiers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-machine-or-many-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One machine or many functions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outside-aws" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outside AWS
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Outside AWS">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#very-large-granules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Very large granules
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sizing-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sizing a run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rates-used" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rates used
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-numbers-come-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the numbers come from
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/discover/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    discover
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/sample/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    sample
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/prefetch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    prefetch
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/attempt/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    attempt
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/render/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    render
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/investigate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    investigate
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/overrides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Collection overrides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-short-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The short version
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#axis-1-how-many-collections" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Axis 1: how many collections
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#axis-2-how-many-granules-per-collection" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Axis 2: how many granules per collection
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#granules-opened" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Granules opened
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-time-is-estimated" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How time is estimated
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-us-west-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In us-west-2
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#storage-tiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storage tiers
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Storage tiers">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#archive-tiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Archive tiers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#one-machine-or-many-functions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        One machine or many functions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outside-aws" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outside AWS
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Outside AWS">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#very-large-granules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Very large granules
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sizing-a-run" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sizing a run
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rates-used" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rates used
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-numbers-come-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the numbers come from
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="what-a-survey-run-costs">What a survey run costs<a class="headerlink" href="#what-a-survey-run-costs" title="Permanent link">&para;</a></h1>
+<p>A survey can be made more comprehensive along two axes: <strong>how many collections</strong> it covers and <strong>how many granules</strong> it opens in each. This page puts numbers on both, so a run can be sized before it is started.</p>
+<p>Every run is costed three ways:</p>
+<ul>
+<li><strong>hours</strong>, on one machine working through the granules in turn;</li>
+<li><strong>cost to the executor</strong>, the compute and storage whoever runs the survey pays for;</li>
+<li><strong>cost to the data provider</strong>, billed to the account that holds the archive: requests, data transfer out, and the extra storage charged when a read moves an object to a dearer storage tier.</li>
+</ul>
+<p>Dollar figures are at market rates: public list prices, listed under <a href="#rates-used">Rates used</a>. They are not what anyone was billed.</p>
+<p>The numbers are estimates made on 2026-12-04, from a CMR inventory taken on 2026-11-05. <a href="#where-the-numbers-come-from">Where the numbers come from</a> lists every input and how far each can be trusted.</p>
+<h2 id="the-short-version">The short version<a class="headerlink" href="#the-short-version" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>In us-west-2 a full run is cheap for the executor and not free for the data provider.</strong> Every array-like collection at 5 granules each takes about 26 hours on one machine and costs the executor about $2.65. It costs the data provider up to about $300, nearly all of it storage: reading an object held in S3 Intelligent-Tiering moves it to the dearest tier for a month.</li>
+<li><strong>Outside AWS the same run costs the data provider about $740 more</strong> in data transfer, takes about three weeks, and costs the executor about $510, most of it storage for the downloaded granules.</li>
+<li><strong>Running it as Lambda functions cuts 26 hours to about 15 minutes</strong> for about $3.50 instead of $2.65. Three collections have granules too large for a function and still need a machine.</li>
+<li><strong>A few collections with very large granules dominate the download.</strong> Outside AWS, skipping granules over 1 GB removes about 70% of the volume and 3% of the collections.</li>
+<li><strong>Adding collections buys coverage quickly at first.</strong> The 1,000 most-used collections are 90% of recorded use.</li>
+<li><strong>Adding granules per collection buys little for a change that persists, and a lot for rare odd granules.</strong></li>
+</ul>
+<h2 id="axis-1-how-many-collections">Axis 1: how many collections<a class="headerlink" href="#axis-1-how-many-collections" title="Permanent link">&para;</a></h2>
+<p>CMR lists 9,577 cloud-hosted collections. 6,022 of them are in an array format the survey reads (netCDF, HDF5, HDF4, GeoTIFF, COG) and have at least one granule. Ranked by CMR's recorded use, which is the order <code>discover --top N</code> follows:</p>
+<table>
+<thead>
+<tr>
+<th>Scope</th>
+<th style="text-align: right;">Share of recorded use</th>
+<th style="text-align: right;">Share of granules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top 100</td>
+<td style="text-align: right;">44%</td>
+<td style="text-align: right;">10%</td>
+</tr>
+<tr>
+<td>Top 500</td>
+<td style="text-align: right;">75%</td>
+<td style="text-align: right;">36%</td>
+</tr>
+<tr>
+<td>Top 1,000</td>
+<td style="text-align: right;">90%</td>
+<td style="text-align: right;">48%</td>
+</tr>
+<tr>
+<td>Top 2,000</td>
+<td style="text-align: right;">98%</td>
+<td style="text-align: right;">62%</td>
+</tr>
+<tr>
+<td>All 6,022</td>
+<td style="text-align: right;">100%</td>
+<td style="text-align: right;">100%</td>
+</tr>
+</tbody>
+</table>
+<p>Use is concentrated, granules less so: the long tail of rarely used collections holds half the archive's granules.</p>
+<h2 id="axis-2-how-many-granules-per-collection">Axis 2: how many granules per collection<a class="headerlink" href="#axis-2-how-many-granules-per-collection" title="Permanent link">&para;</a></h2>
+<p><code>sample --n-bins N</code> takes N granules per collection, evenly spaced through the collection's granules in order of revision date, the oldest and newest included.</p>
+<p>What more granules buy depends on what is being looked for.</p>
+<p><strong>A change that persists</strong> (a codec switched on partway through the record and left on) puts the oldest and newest granules on opposite sides, so two granules already show it. More granules narrow down where it happened; they do not make it more likely to be seen.</p>
+<p><strong>An era that comes and goes</strong> is seen only if a granule lands inside it. With N evenly spaced granules, an era covering more than about 1/(N-1) of the record is always hit.</p>
+<p><strong>Rare odd granules</strong> scattered through the record are found by chance. If a fraction <em>p</em> of granules are odd, N granules include at least one with probability 1-(1-p)^N:</p>
+<table>
+<thead>
+<tr>
+<th>Odd granules</th>
+<th style="text-align: right;">N=2</th>
+<th style="text-align: right;">N=5</th>
+<th style="text-align: right;">N=10</th>
+<th style="text-align: right;">N=25</th>
+<th style="text-align: right;">N=100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 in 7</td>
+<td style="text-align: right;">27%</td>
+<td style="text-align: right;">54%</td>
+<td style="text-align: right;">79%</td>
+<td style="text-align: right;">98%</td>
+<td style="text-align: right;">100%</td>
+</tr>
+<tr>
+<td>1 in 20</td>
+<td style="text-align: right;">10%</td>
+<td style="text-align: right;">23%</td>
+<td style="text-align: right;">40%</td>
+<td style="text-align: right;">72%</td>
+<td style="text-align: right;">99%</td>
+</tr>
+<tr>
+<td>1 in 100</td>
+<td style="text-align: right;">2%</td>
+<td style="text-align: right;">5%</td>
+<td style="text-align: right;">10%</td>
+<td style="text-align: right;">22%</td>
+<td style="text-align: right;">63%</td>
+</tr>
+<tr>
+<td>1 in 1,000</td>
+<td style="text-align: right;">0.2%</td>
+<td style="text-align: right;">0.5%</td>
+<td style="text-align: right;">1%</td>
+<td style="text-align: right;">2.5%</td>
+<td style="text-align: right;">10%</td>
+</tr>
+</tbody>
+</table>
+<p>The first row is a real case: one granule in a seven-granule sample of SWOT L2 LR SSH was one line shorter than the rest, which is what another assessment's grade for that collection turned on.</p>
+<p>Two limits apply whatever N is:</p>
+<ul>
+<li>451 of the 6,022 collections have five granules or fewer, and 1,424 have a hundred or fewer, so a larger N stops adding granules there.</li>
+<li>CMR does not serve granules past position 1,000,000 in a sorted listing. For the 295 collections larger than that, samples are spread across the newest million revisions only.</li>
+</ul>
+<h2 id="granules-opened">Granules opened<a class="headerlink" href="#granules-opened" title="Permanent link">&para;</a></h2>
+<p>The count of attempts, and of CMR requests the <code>sample</code> phase makes, to within a few per collection.</p>
+<table>
+<thead>
+<tr>
+<th>Collections</th>
+<th style="text-align: right;">N=2</th>
+<th style="text-align: right;">N=5</th>
+<th style="text-align: right;">N=10</th>
+<th style="text-align: right;">N=25</th>
+<th style="text-align: right;">N=100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top 100</td>
+<td style="text-align: right;">200</td>
+<td style="text-align: right;">500</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: right;">2,500</td>
+<td style="text-align: right;">10,000</td>
+</tr>
+<tr>
+<td>Top 500</td>
+<td style="text-align: right;">1,000</td>
+<td style="text-align: right;">2,500</td>
+<td style="text-align: right;">5,000</td>
+<td style="text-align: right;">12,486</td>
+<td style="text-align: right;">49,851</td>
+</tr>
+<tr>
+<td>Top 1,000</td>
+<td style="text-align: right;">1,997</td>
+<td style="text-align: right;">4,988</td>
+<td style="text-align: right;">9,968</td>
+<td style="text-align: right;">24,879</td>
+<td style="text-align: right;">99,077</td>
+</tr>
+<tr>
+<td>Top 2,000</td>
+<td style="text-align: right;">3,990</td>
+<td style="text-align: right;">9,945</td>
+<td style="text-align: right;">19,830</td>
+<td style="text-align: right;">49,205</td>
+<td style="text-align: right;">193,711</td>
+</tr>
+<tr>
+<td>All 6,022</td>
+<td style="text-align: right;">11,828</td>
+<td style="text-align: right;">28,877</td>
+<td style="text-align: right;">56,391</td>
+<td style="text-align: right;">134,779</td>
+<td style="text-align: right;">493,409</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-time-is-estimated">How time is estimated<a class="headerlink" href="#how-time-is-estimated" title="Permanent link">&para;</a></h2>
+<p>The time for one granule is taken as the time to transfer it plus the time to parse it:</p>
+<ul>
+<li><strong>Parsing</strong> uses times measured on cached granules: 0.41 s for netCDF-4 and HDF5, 0.03 s for HDF4.</li>
+<li><strong>Transfer</strong> is the granule's size divided by a rate: 97 MB/s inside us-west-2, measured from a JupyterHub there, and 4.5 MB/s outside AWS.</li>
+</ul>
+<p>This charges every run for moving the whole granule. Outside AWS that is what happens.</p>
+<p>In region, <code>--access direct</code> does something else: the parser reads only the parts of a file it asks for, in many small requests. That moves less data, but it is not always faster. Measured on the same JupyterHub, parsing through the store took about 0.5 s for a 28 MB IMERG granule, close to what this model gives, and about 20 s for a 505 MB MERRA-2 granule, where fetching the whole file and parsing it locally would take about 6 s. Two collections are too few to model from: if every granule took 0.5 s the full N=5 run would be 4 hours, and if every one took 20 s it would be 160. The tables below use transfer plus local parse, which sits between the two and is what a run would cost if it fetched each granule whole.</p>
+<p>A first run in region agrees with that. With <code>--access direct</code>, 20 granules from ten collections (netCDF-4, HDF5, HDF4 and GeoTIFF, from seven DAACs) took 80 seconds in all, 4.0 s per granule. At that rate the full N=5 run of about 29,000 granules is 32 hours, against the 26 the tables give.</p>
+<p>In region, one request stream and parallel 8 MB ranges gave the same rate, so the limit was the machine's network and not S3. A machine with more network would move data faster.</p>
+<h2 id="in-us-west-2">In us-west-2<a class="headerlink" href="#in-us-west-2" title="Permanent link">&para;</a></h2>
+<p>One on-demand machine in the region, reading from the provider's bucket. Data transfer inside a region is free to both sides. The provider pays for requests and, where the archive is in S3 Intelligent-Tiering, for the storage tier each read object moves to.</p>
+<p><strong>Hours</strong></p>
+<table>
+<thead>
+<tr>
+<th>Collections</th>
+<th style="text-align: right;">N=2</th>
+<th style="text-align: right;">N=5</th>
+<th style="text-align: right;">N=10</th>
+<th style="text-align: right;">N=25</th>
+<th style="text-align: right;">N=100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top 100</td>
+<td style="text-align: right;">0.3</td>
+<td style="text-align: right;">0.7</td>
+<td style="text-align: right;">1.5</td>
+<td style="text-align: right;">3.7</td>
+<td style="text-align: right;">15</td>
+</tr>
+<tr>
+<td>Top 500</td>
+<td style="text-align: right;">1.1</td>
+<td style="text-align: right;">2.7</td>
+<td style="text-align: right;">5.4</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">54</td>
+</tr>
+<tr>
+<td>Top 1,000</td>
+<td style="text-align: right;">1.9</td>
+<td style="text-align: right;">4.7</td>
+<td style="text-align: right;">9.3</td>
+<td style="text-align: right;">23</td>
+<td style="text-align: right;">93</td>
+</tr>
+<tr>
+<td>Top 2,000</td>
+<td style="text-align: right;">4.5</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">55</td>
+<td style="text-align: right;">219</td>
+</tr>
+<tr>
+<td>All 6,022</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">113</td>
+<td style="text-align: right;">386</td>
+</tr>
+</tbody>
+</table>
+<p>Transfer is nine-tenths of this: of the 26 hours for every collection at N=5, about 23 are transfer and 3 are parsing.</p>
+<p><strong>Cost to the executor</strong> (machine time)</p>
+<table>
+<thead>
+<tr>
+<th>Collections</th>
+<th style="text-align: right;">N=2</th>
+<th style="text-align: right;">N=5</th>
+<th style="text-align: right;">N=10</th>
+<th style="text-align: right;">N=25</th>
+<th style="text-align: right;">N=100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top 100</td>
+<td style="text-align: right;">$0.03</td>
+<td style="text-align: right;">$0.07</td>
+<td style="text-align: right;">$0.15</td>
+<td style="text-align: right;">$0.37</td>
+<td style="text-align: right;">$1.48</td>
+</tr>
+<tr>
+<td>Top 500</td>
+<td style="text-align: right;">$0.11</td>
+<td style="text-align: right;">$0.27</td>
+<td style="text-align: right;">$0.55</td>
+<td style="text-align: right;">$1.36</td>
+<td style="text-align: right;">$5.44</td>
+</tr>
+<tr>
+<td>Top 1,000</td>
+<td style="text-align: right;">$0.19</td>
+<td style="text-align: right;">$0.47</td>
+<td style="text-align: right;">$0.94</td>
+<td style="text-align: right;">$2.35</td>
+<td style="text-align: right;">$9.35</td>
+</tr>
+<tr>
+<td>Top 2,000</td>
+<td style="text-align: right;">$0.45</td>
+<td style="text-align: right;">$1.12</td>
+<td style="text-align: right;">$2.24</td>
+<td style="text-align: right;">$5.58</td>
+<td style="text-align: right;">$22</td>
+</tr>
+<tr>
+<td>All 6,022</td>
+<td style="text-align: right;">$1.17</td>
+<td style="text-align: right;">$2.65</td>
+<td style="text-align: right;">$4.97</td>
+<td style="text-align: right;">$11</td>
+<td style="text-align: right;">$39</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Cost to the data provider</strong> (S3 requests, at one request per 8 MB read)</p>
+<table>
+<thead>
+<tr>
+<th>Collections</th>
+<th style="text-align: right;">N=2</th>
+<th style="text-align: right;">N=5</th>
+<th style="text-align: right;">N=10</th>
+<th style="text-align: right;">N=25</th>
+<th style="text-align: right;">N=100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top 100</td>
+<td style="text-align: right;">&lt;$0.01</td>
+<td style="text-align: right;">$0.01</td>
+<td style="text-align: right;">$0.02</td>
+<td style="text-align: right;">$0.06</td>
+<td style="text-align: right;">$0.24</td>
+</tr>
+<tr>
+<td>Top 500</td>
+<td style="text-align: right;">$0.02</td>
+<td style="text-align: right;">$0.04</td>
+<td style="text-align: right;">$0.09</td>
+<td style="text-align: right;">$0.22</td>
+<td style="text-align: right;">$0.87</td>
+</tr>
+<tr>
+<td>Top 1,000</td>
+<td style="text-align: right;">$0.03</td>
+<td style="text-align: right;">$0.07</td>
+<td style="text-align: right;">$0.15</td>
+<td style="text-align: right;">$0.37</td>
+<td style="text-align: right;">$1.48</td>
+</tr>
+<tr>
+<td>Top 2,000</td>
+<td style="text-align: right;">$0.07</td>
+<td style="text-align: right;">$0.18</td>
+<td style="text-align: right;">$0.36</td>
+<td style="text-align: right;">$0.89</td>
+<td style="text-align: right;">$3.54</td>
+</tr>
+<tr>
+<td>All 6,022</td>
+<td style="text-align: right;">$0.18</td>
+<td style="text-align: right;">$0.42</td>
+<td style="text-align: right;">$0.78</td>
+<td style="text-align: right;">$1.78</td>
+<td style="text-align: right;">$6.01</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Cost to the data provider</strong> (storage tier, if every granule read was in the Archive Instant tier)</p>
+<table>
+<thead>
+<tr>
+<th>Collections</th>
+<th style="text-align: right;">N=2</th>
+<th style="text-align: right;">N=5</th>
+<th style="text-align: right;">N=10</th>
+<th style="text-align: right;">N=25</th>
+<th style="text-align: right;">N=100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top 100</td>
+<td style="text-align: right;">$3.42</td>
+<td style="text-align: right;">$8.57</td>
+<td style="text-align: right;">$17</td>
+<td style="text-align: right;">$43</td>
+<td style="text-align: right;">$172</td>
+</tr>
+<tr>
+<td>Top 500</td>
+<td style="text-align: right;">$13</td>
+<td style="text-align: right;">$31</td>
+<td style="text-align: right;">$63</td>
+<td style="text-align: right;">$156</td>
+<td style="text-align: right;">$621</td>
+</tr>
+<tr>
+<td>Top 1,000</td>
+<td style="text-align: right;">$21</td>
+<td style="text-align: right;">$53</td>
+<td style="text-align: right;">$106</td>
+<td style="text-align: right;">$263</td>
+<td style="text-align: right;">$1,046</td>
+</tr>
+<tr>
+<td>Top 2,000</td>
+<td style="text-align: right;">$51</td>
+<td style="text-align: right;">$128</td>
+<td style="text-align: right;">$255</td>
+<td style="text-align: right;">$636</td>
+<td style="text-align: right;">$2,517</td>
+</tr>
+<tr>
+<td>All 6,022</td>
+<td style="text-align: right;">$131</td>
+<td style="text-align: right;">$295</td>
+<td style="text-align: right;">$550</td>
+<td style="text-align: right;">$1,258</td>
+<td style="text-align: right;">$4,246</td>
+</tr>
+</tbody>
+</table>
+<p>This is the larger of the provider's two costs by a wide margin, and it is an upper bound. See <a href="#storage-tiers">Storage tiers</a> for what it assumes.</p>
+<p><code>--read-check</code> is not available in this mode: it compares against a local copy of the granule.</p>
+<h2 id="storage-tiers">Storage tiers<a class="headerlink" href="#storage-tiers" title="Permanent link">&para;</a></h2>
+<p>Most of NASA's cloud archive is held in S3 Intelligent-Tiering. An object there sits in one of three tiers that can be read at once, and S3 moves it between them by how recently it was read:</p>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>When an object is in it</th>
+<th style="text-align: right;">Storage price per GB-month</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frequent Access</td>
+<td>read in the last 30 days</td>
+<td style="text-align: right;">$0.023</td>
+</tr>
+<tr>
+<td>Infrequent Access</td>
+<td>not read for 30 days</td>
+<td style="text-align: right;">$0.0125</td>
+</tr>
+<tr>
+<td>Archive Instant Access</td>
+<td>not read for 90 days</td>
+<td style="text-align: right;">$0.004</td>
+</tr>
+</tbody>
+</table>
+<p>Reading an object costs nothing at the time. It moves the object back to Frequent Access, where it stays for 30 days, then Infrequent Access for 60 more, before it returns to Archive Instant. The provider pays the difference in storage over those months:</p>
+<ul>
+<li>about $0.036 for each gigabyte read from Archive Instant Access;</li>
+<li>about $0.011 for each gigabyte read from Infrequent Access;</li>
+<li>nothing for an object already in Frequent Access.</li>
+</ul>
+<p>Four things follow for the survey.</p>
+<p><strong>The charge is on the whole object, whatever part of it is read.</strong> A read of a megabyte of metadata from a one-gigabyte granule is taken here to move the whole gigabyte. AWS documents which operations count as access and does not single out range reads, so this is an inference. It means <code>--access direct</code>, which reads little, costs the provider the same here as fetching each granule whole.</p>
+<p><strong>The table above is a ceiling.</strong> It prices every granule as if it were in Archive Instant Access. The survey samples evenly across each collection's revisions, so most of what it reads is likely to be old and seldom read, but some will be warmer. Priced at the Infrequent Access rate throughout, each figure is about 30% of what is shown.</p>
+<p><strong>The tier of an object cannot be seen by a reader.</strong> A HEAD request reports the storage class as Intelligent-Tiering, and says so if the object is in one of the two opt-in archive tiers. It does not say which of the three tiers above it is in. Only the bucket owner can see that, per object in an S3 Inventory report or in total in storage metrics. A HEAD request does not count as access and moves nothing.</p>
+<p><strong>The same cost applies outside AWS.</strong> A download is a read. It is in addition to the data-transfer cost in the tables below.</p>
+<p>Ways to keep it down:</p>
+<ul>
+<li><strong>Run a fixed sample.</strong> A locked sample reads the same granules on every run. Reading them again within 30 days costs the provider almost nothing more; a fresh sample pays in full each time.</li>
+<li><strong>Keep a granule size limit.</strong> The largest granules dominate this cost as they do downloads. With a 1 GB limit, the full N=5 run is about $86 at the ceiling instead of $295.</li>
+<li><strong>Prefer breadth to depth.</strong> Five times the granules per collection is five times this cost.</li>
+<li><strong>Ask the provider.</strong> With an inventory report, a sample can be drawn from objects that are already in Frequent Access.</li>
+</ul>
+<h3 id="archive-tiers">Archive tiers<a class="headerlink" href="#archive-tiers" title="Permanent link">&para;</a></h3>
+<p>Intelligent-Tiering also has two opt-in archive tiers. An object in one cannot be read until it has been restored, which takes hours. In direct mode the survey makes a HEAD request before each read; an object in an archive tier is recorded as not assessed and is not read. None was met in the first runs in region.</p>
+<h2 id="one-machine-or-many-functions">One machine or many functions<a class="headerlink" href="#one-machine-or-many-functions" title="Permanent link">&para;</a></h2>
+<p>The hours above are for one machine working through granules in turn. The work divides cleanly by collection, so it can be spread out. Two ways to do that, for the in-region run:</p>
+<ul>
+<li><strong>Several machines.</strong> Splitting the collections across <em>k</em> machines divides the hours by <em>k</em> and leaves the cost unchanged.</li>
+<li><strong>Lambda functions.</strong> One function per collection, or per granule, up to 1,000 running at once.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>One machine</th>
+<th>Per collection, in Lambda</th>
+<th>Per granule, in Lambda</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top 1,000, N=5</td>
+<td>4.7 h, $0.47</td>
+<td>15 min, $0.73</td>
+<td>4 min, $1.41</td>
+</tr>
+<tr>
+<td>Top 500, N=25</td>
+<td>14 h, $1.36</td>
+<td>15 min, $1.73</td>
+<td>4 min, $3.74</td>
+</tr>
+<tr>
+<td>All 6,022, N=5</td>
+<td>26 h, $2.65</td>
+<td>15 min, $3.51</td>
+<td>7 min, $7.36</td>
+</tr>
+<tr>
+<td>All 6,022, N=25</td>
+<td>113 h, $11</td>
+<td>15 min, $12</td>
+<td>17 min, $34</td>
+</tr>
+<tr>
+<td>All 6,022, N=100</td>
+<td>386 h, $39</td>
+<td>20 min, $40</td>
+<td>61 min, $122</td>
+</tr>
+</tbody>
+</table>
+<p>The Lambda figures are for 2 GB functions with 10 GB of scratch disk and an assumed 5 s start-up each. The data provider's cost is the same in every column: the same objects are read.</p>
+<p>What the table says:</p>
+<ul>
+<li><strong>Lambda turns days into minutes for about the same money.</strong> One function per collection costs 4% to 55% more than one machine and finishes in 15 to 20 minutes whatever the size of the run, because the time is set by the longest single collection, not by the total.</li>
+<li><strong>One function per granule is not better.</strong> It pays the start-up cost many more times, which about triples the bill, and at large N it is slower too, because the 1,000-at-once limit becomes the bottleneck.</li>
+<li><strong>Sixteen machines is the middle course:</strong> the full N=5 run in under 2 hours for the same $2.65, with nothing to repackage.</li>
+</ul>
+<p>What it leaves out:</p>
+<ul>
+<li><strong>Three collections do not fit.</strong> A function runs for at most 15 minutes, which at 97 MB/s is an 87 GB granule; three collections have larger ones. They need a machine, about 6 hours at N=5, and the "one machine" column includes them while the Lambda columns do not.</li>
+<li><strong>27 collections have granules over 10 GB,</strong> the largest scratch disk a function can have. They work only if the function reads ranges in place instead of downloading the file.</li>
+<li><strong>Collections with many large granules need several functions.</strong> At N=5, 5 collections are split across more than one; at N=100, 174.</li>
+<li><strong>The survey does not run in Lambda today.</strong> It would need a packaged image, results written to shared storage instead of local disk, credentials in each function, and a step to merge results. That work is not costed here.</li>
+<li><strong>New AWS accounts start with a lower limit than 1,000 concurrent functions,</strong> and the transfer rate inside a function has not been measured.</li>
+</ul>
+<h2 id="outside-aws">Outside AWS<a class="headerlink" href="#outside-aws" title="Permanent link">&para;</a></h2>
+<p>Each sampled granule is downloaded whole by <code>prefetch</code> and parsed from disk. The executor's cost is a comparable machine at the same hourly rate plus block storage for the downloaded granules for the length of the run. The provider's cost below is the data leaving their bucket for the internet. The <a href="#storage-tiers">storage tier</a> cost of reading each object is on top of it, in the same amounts as in region.</p>
+<p><strong>Gigabytes downloaded</strong>, which is also the disk the cache needs:</p>
+<table>
+<thead>
+<tr>
+<th>Collections</th>
+<th style="text-align: right;">N=2</th>
+<th style="text-align: right;">N=5</th>
+<th style="text-align: right;">N=10</th>
+<th style="text-align: right;">N=25</th>
+<th style="text-align: right;">N=100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top 100</td>
+<td style="text-align: right;">95</td>
+<td style="text-align: right;">238</td>
+<td style="text-align: right;">477</td>
+<td style="text-align: right;">1,191</td>
+<td style="text-align: right;">4,765</td>
+</tr>
+<tr>
+<td>Top 500</td>
+<td style="text-align: right;">348</td>
+<td style="text-align: right;">869</td>
+<td style="text-align: right;">1,738</td>
+<td style="text-align: right;">4,324</td>
+<td style="text-align: right;">17,244</td>
+</tr>
+<tr>
+<td>Top 1,000</td>
+<td style="text-align: right;">586</td>
+<td style="text-align: right;">1,465</td>
+<td style="text-align: right;">2,931</td>
+<td style="text-align: right;">7,305</td>
+<td style="text-align: right;">29,067</td>
+</tr>
+<tr>
+<td>Top 2,000</td>
+<td style="text-align: right;">1,425</td>
+<td style="text-align: right;">3,555</td>
+<td style="text-align: right;">7,096</td>
+<td style="text-align: right;">17,654</td>
+<td style="text-align: right;">69,925</td>
+</tr>
+<tr>
+<td>All 6,022</td>
+<td style="text-align: right;">3,639</td>
+<td style="text-align: right;">8,198</td>
+<td style="text-align: right;">15,291</td>
+<td style="text-align: right;">34,952</td>
+<td style="text-align: right;">117,944</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Hours</strong></p>
+<table>
+<thead>
+<tr>
+<th>Collections</th>
+<th style="text-align: right;">N=2</th>
+<th style="text-align: right;">N=5</th>
+<th style="text-align: right;">N=10</th>
+<th style="text-align: right;">N=25</th>
+<th style="text-align: right;">N=100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top 100</td>
+<td style="text-align: right;">5.9</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">74</td>
+<td style="text-align: right;">295</td>
+</tr>
+<tr>
+<td>Top 500</td>
+<td style="text-align: right;">22</td>
+<td style="text-align: right;">54</td>
+<td style="text-align: right;">108</td>
+<td style="text-align: right;">268</td>
+<td style="text-align: right;">1,069</td>
+</tr>
+<tr>
+<td>Top 1,000</td>
+<td style="text-align: right;">36</td>
+<td style="text-align: right;">91</td>
+<td style="text-align: right;">182</td>
+<td style="text-align: right;">453</td>
+<td style="text-align: right;">1,804</td>
+</tr>
+<tr>
+<td>Top 2,000</td>
+<td style="text-align: right;">88</td>
+<td style="text-align: right;">220</td>
+<td style="text-align: right;">440</td>
+<td style="text-align: right;">1,095</td>
+<td style="text-align: right;">4,335</td>
+</tr>
+<tr>
+<td>All 6,022</td>
+<td style="text-align: right;">226</td>
+<td style="text-align: right;">509</td>
+<td style="text-align: right;">949</td>
+<td style="text-align: right;">2,171</td>
+<td style="text-align: right;">7,329</td>
+</tr>
+</tbody>
+</table>
+<p><code>--read-check</code> adds about 60% to each figure, because it reads every variable back.</p>
+<p><strong>Cost to the executor</strong> (machine time plus storage)</p>
+<table>
+<thead>
+<tr>
+<th>Collections</th>
+<th style="text-align: right;">N=2</th>
+<th style="text-align: right;">N=5</th>
+<th style="text-align: right;">N=10</th>
+<th style="text-align: right;">N=25</th>
+<th style="text-align: right;">N=100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top 100</td>
+<td style="text-align: right;">$0.66</td>
+<td style="text-align: right;">$1.87</td>
+<td style="text-align: right;">$4.52</td>
+<td style="text-align: right;">$17</td>
+<td style="text-align: right;">$184</td>
+</tr>
+<tr>
+<td>Top 500</td>
+<td style="text-align: right;">$2.99</td>
+<td style="text-align: right;">$11</td>
+<td style="text-align: right;">$31</td>
+<td style="text-align: right;">$154</td>
+<td style="text-align: right;">$2,128</td>
+</tr>
+<tr>
+<td>Top 1,000</td>
+<td style="text-align: right;">$6.00</td>
+<td style="text-align: right;">$24</td>
+<td style="text-align: right;">$77</td>
+<td style="text-align: right;">$409</td>
+<td style="text-align: right;">$5,928</td>
+</tr>
+<tr>
+<td>Top 2,000</td>
+<td style="text-align: right;">$23</td>
+<td style="text-align: right;">$108</td>
+<td style="text-align: right;">$386</td>
+<td style="text-align: right;">$2,228</td>
+<td style="text-align: right;">$33,658</td>
+</tr>
+<tr>
+<td>All 6,022</td>
+<td style="text-align: right;">$113</td>
+<td style="text-align: right;">$509</td>
+<td style="text-align: right;">$1,687</td>
+<td style="text-align: right;">$8,533</td>
+<td style="text-align: right;">$95,464</td>
+</tr>
+</tbody>
+</table>
+<p>Storage is most of this and grows with the square of the run: more gigabytes, held for more hours. Of the $509 for every collection at N=5, $457 is storage. Clearing each collection's granules once it has been attempted, which <code>prefetch</code> does not do today, would remove nearly all of it.</p>
+<p><strong>Cost to the data provider</strong> (data transfer out to the internet)</p>
+<table>
+<thead>
+<tr>
+<th>Collections</th>
+<th style="text-align: right;">N=2</th>
+<th style="text-align: right;">N=5</th>
+<th style="text-align: right;">N=10</th>
+<th style="text-align: right;">N=25</th>
+<th style="text-align: right;">N=100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top 100</td>
+<td style="text-align: right;">$8.58</td>
+<td style="text-align: right;">$21</td>
+<td style="text-align: right;">$43</td>
+<td style="text-align: right;">$107</td>
+<td style="text-align: right;">$429</td>
+</tr>
+<tr>
+<td>Top 500</td>
+<td style="text-align: right;">$31</td>
+<td style="text-align: right;">$78</td>
+<td style="text-align: right;">$156</td>
+<td style="text-align: right;">$389</td>
+<td style="text-align: right;">$1,516</td>
+</tr>
+<tr>
+<td>Top 1,000</td>
+<td style="text-align: right;">$53</td>
+<td style="text-align: right;">$132</td>
+<td style="text-align: right;">$264</td>
+<td style="text-align: right;">$657</td>
+<td style="text-align: right;">$2,521</td>
+</tr>
+<tr>
+<td>Top 2,000</td>
+<td style="text-align: right;">$128</td>
+<td style="text-align: right;">$320</td>
+<td style="text-align: right;">$639</td>
+<td style="text-align: right;">$1,551</td>
+<td style="text-align: right;">$5,695</td>
+</tr>
+<tr>
+<td>All 6,022</td>
+<td style="text-align: right;">$328</td>
+<td style="text-align: right;">$738</td>
+<td style="text-align: right;">$1,350</td>
+<td style="text-align: right;">$3,021</td>
+<td style="text-align: right;">$9,056</td>
+</tr>
+</tbody>
+</table>
+<p>These apply the published price tiers to the run's own volume, starting at $0.09 per GB. A provider already moving more than 150 TB a month pays $0.05 for each further gigabyte, which would make the full N=5 run about $410.</p>
+<h3 id="very-large-granules">Very large granules<a class="headerlink" href="#very-large-granules" title="Permanent link">&para;</a></h3>
+<p>The download is dominated by a small number of collections whose granules are tens or hundreds of gigabytes. At N=5 over all collections, the 20 heaviest account for 42% of the volume and the 100 heaviest for 64%.</p>
+<p><code>prefetch --max-granule-size</code> skips a collection when a sampled granule exceeds the limit. With a 1 GB limit:</p>
+<table>
+<thead>
+<tr>
+<th>Collections</th>
+<th style="text-align: right;">N</th>
+<th style="text-align: right;">Download</th>
+<th style="text-align: right;">With a 1 GB limit</th>
+<th style="text-align: right;">Collections kept</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Top 100</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">95 GB</td>
+<td style="text-align: right;">23 GB</td>
+<td style="text-align: right;">90 of 100</td>
+</tr>
+<tr>
+<td>Top 100</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">238 GB</td>
+<td style="text-align: right;">57 GB</td>
+<td style="text-align: right;">90 of 100</td>
+</tr>
+<tr>
+<td>Top 1,000</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">586 GB</td>
+<td style="text-align: right;">169 GB</td>
+<td style="text-align: right;">948 of 1,000</td>
+</tr>
+<tr>
+<td>Top 1,000</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">1,465 GB</td>
+<td style="text-align: right;">421 GB</td>
+<td style="text-align: right;">948 of 1,000</td>
+</tr>
+<tr>
+<td>All 6,022</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3,639 GB</td>
+<td style="text-align: right;">961 GB</td>
+<td style="text-align: right;">5,833 of 6,022</td>
+</tr>
+<tr>
+<td>All 6,022</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">8,198 GB</td>
+<td style="text-align: right;">2,380 GB</td>
+<td style="text-align: right;">5,833 of 6,022</td>
+</tr>
+</tbody>
+</table>
+<p>The collections skipped are not a random 3%: they include large, heavily used products, and a report from a capped run should say so.</p>
+<h2 id="sizing-a-run">Sizing a run<a class="headerlink" href="#sizing-a-run" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Aim</th>
+<th>Run</th>
+<th style="text-align: right;">Hours</th>
+<th style="text-align: right;">Executor</th>
+<th style="text-align: right;">Data provider</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A first look from a laptop</td>
+<td>Top 100, N=2, 1 GB limit, outside AWS</td>
+<td style="text-align: right;">1.4</td>
+<td style="text-align: right;">$0.15</td>
+<td style="text-align: right;">$2 + up to $1</td>
+</tr>
+<tr>
+<td>Most of what people use, from outside AWS</td>
+<td>Top 1,000, N=2, 1 GB limit, outside AWS</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">$1.26</td>
+<td style="text-align: right;">$15 + up to $6</td>
+</tr>
+<tr>
+<td>Every array collection, from outside AWS</td>
+<td>All, N=5, outside AWS</td>
+<td style="text-align: right;">509</td>
+<td style="text-align: right;">$509</td>
+<td style="text-align: right;">$738 + up to $295</td>
+</tr>
+<tr>
+<td>Every array collection</td>
+<td>All, N=5, in region</td>
+<td style="text-align: right;">26</td>
+<td style="text-align: right;">$2.65</td>
+<td style="text-align: right;">up to $295</td>
+</tr>
+<tr>
+<td>The same, in a quarter of an hour</td>
+<td>All, N=5, in region, Lambda per collection</td>
+<td style="text-align: right;">0.25</td>
+<td style="text-align: right;">$3.51</td>
+<td style="text-align: right;">up to $295</td>
+</tr>
+<tr>
+<td>A deeper look at the most-used</td>
+<td>Top 500, N=25, in region</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">$1.36</td>
+<td style="text-align: right;">up to $156</td>
+</tr>
+<tr>
+<td>Every array collection, in depth</td>
+<td>All, N=25, in region</td>
+<td style="text-align: right;">113</td>
+<td style="text-align: right;">$11</td>
+<td style="text-align: right;">up to $1,258</td>
+</tr>
+</tbody>
+</table>
+<p>The provider's figures are the storage-tier ceiling, plus data transfer for runs outside AWS; request charges are under a dollar throughout.</p>
+<p>In region, the executor's cost is small enough that the choice between one machine and Lambda is about waiting, not money. The cost that should set the size of a run is the provider's. Outside AWS, the same full run costs the provider about three and a half times as much and the executor about 190 times as much, so anything beyond a first look belongs in region.</p>
+<p>The choice that costs everywhere is depth: going from 5 to 100 granules per collection multiplies the run, and the provider's cost, by about 15 and still finds a 1-in-1,000 odd granule only one time in ten. Depth is better spent on the collections where a first pass found something, and a repeat run is better made on the same granules than on new ones.</p>
+<h2 id="rates-used">Rates used<a class="headerlink" href="#rates-used" title="Permanent link">&para;</a></h2>
+<p>Public list prices as found in December 2026. The machine rate is from third-party listings for us-west-2. The storage rate is from AWS's own pages; the request, transfer and Lambda rates are from third-party guides, and those sources quote them for US East, not Oregon. US regions usually share these prices, but check the us-west-2 pricing pages before relying on a figure.</p>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Rate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Machine, general purpose, 2 vCPU and 8 GB (<code>m7i.large</code>, on demand, us-west-2)</td>
+<td>$0.1008 per hour</td>
+</tr>
+<tr>
+<td>Block storage (<code>gp3</code>)</td>
+<td>$0.08 per GB-month</td>
+</tr>
+<tr>
+<td>Lambda compute, x86</td>
+<td>$0.0000166667 per GB-second</td>
+</tr>
+<tr>
+<td>Lambda requests</td>
+<td>$0.20 per million</td>
+</tr>
+<tr>
+<td>Lambda scratch disk above 512 MB</td>
+<td>$0.0000000309 per GB-second</td>
+</tr>
+<tr>
+<td>S3 GET requests</td>
+<td>$0.0004 per thousand</td>
+</tr>
+<tr>
+<td>S3 Intelligent-Tiering storage</td>
+<td>$0.023 (Frequent Access), $0.0125 (Infrequent Access), $0.004 (Archive Instant Access) per GB-month</td>
+</tr>
+<tr>
+<td>Data transfer, S3 to compute in the same region</td>
+<td>free</td>
+</tr>
+<tr>
+<td>Data transfer out to the internet</td>
+<td>$0.09 per GB for the first 10 TB a month, then $0.085, $0.07, and $0.05 above 150 TB</td>
+</tr>
+</tbody>
+</table>
+<p>Spot machines are listed at a little under 40% of the on-demand rate, and Arm Lambda functions at about 20% less than x86. Neither is used here.</p>
+<h2 id="where-the-numbers-come-from">Where the numbers come from<a class="headerlink" href="#where-the-numbers-come-from" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Source</th>
+<th>How far to trust it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Collections, formats, granule counts</td>
+<td>CMR collection search, <code>cloud_hosted=true</code>, with granule counts, taken 2026-11-05</td>
+<td>Counts are CMR's as of that date; the archive grows daily.</td>
+</tr>
+<tr>
+<td>Granule size per collection</td>
+<td>CMR granule metadata: a sample of granule sizes per collection, or the collection's catalogued average</td>
+<td>Known for 4,379 of the 6,022 array collections. The other 1,643 were given the median for their format (25 to 45 MB), so their volumes are guesses. Catalogued sizes are sometimes wrong by a large factor.</td>
+</tr>
+<tr>
+<td>Use ranking</td>
+<td>CMR <code>community-usage-metrics</code>, access counts by short name and version</td>
+<td>Covers most collections; those without a count rank last.</td>
+</tr>
+<tr>
+<td>Parse time, 0.41 s (netCDF-4, HDF5) and 0.03 s (HDF4)</td>
+<td>Median over 15 and 14 cached granules in one run on one workstation</td>
+<td>Small samples. GeoTIFF was not measured and is given the netCDF-4 figure.</td>
+</tr>
+<tr>
+<td>Transfer rate outside AWS, 4.5 MB/s</td>
+<td>Four granules of 33 to 84 MB fetched from one workstation</td>
+<td>One connection on one day. A second test a day later gave 8 to 13 MB/s, so the outside-AWS hours may be half what the tables show. Scale them by your own rate.</td>
+</tr>
+<tr>
+<td>Transfer rate in region, 97 MB/s</td>
+<td>Two 505 MB and two 28 MB granules read from a JupyterHub in us-west-2 on 2026-12-04, as one stream and as parallel 8 MB ranges</td>
+<td>Four files from one provider on one machine. Both methods gave 96 to 99 MB/s once warm, which points to the machine's network as the limit. The Lambda figures assume a function gets the same rate, which has not been measured.</td>
+</tr>
+<tr>
+<td>Parse time through the store in region, 0.5 s and about 20 s</td>
+<td>The same four granules</td>
+<td>Not used in the tables; see <a href="#how-time-is-estimated">How time is estimated</a>.</td>
+</tr>
+<tr>
+<td>Whole-run rate in region, 4.0 s per granule</td>
+<td>One <code>attempt --access direct</code> run of 20 granules from ten collections on the same JupyterHub</td>
+<td>A check on the tables, not an input to them. Ten collections chosen to cover every access path, so not a typical mix.</td>
+</tr>
+<tr>
+<td>Read-check time, 0.13 s per MB</td>
+<td>Two granules</td>
+<td>Indicative only.</td>
+</tr>
+<tr>
+<td>Lambda start-up, 5 s; memory, 2 GB</td>
+<td>Assumed</td>
+<td>Not measured. Start-up decides how much more per-granule functions cost than per-collection ones.</td>
+</tr>
+<tr>
+<td>Lambda limits: 15 minutes, 10 GB scratch disk, 1,000 at once</td>
+<td>AWS's published quotas</td>
+<td>The concurrency limit is adjustable and lower for new accounts.</td>
+</tr>
+<tr>
+<td>Storage tier of the granules read</td>
+<td>Assumed: all in Archive Instant Access</td>
+<td><strong>Not known.</strong> Only the bucket owner can see it. The figures are a ceiling.</td>
+</tr>
+<tr>
+<td>Whether a range read moves the whole object to Frequent Access</td>
+<td>Inferred from AWS's list of operations that count as access</td>
+<td>Not confirmed by AWS documentation or by test. If only the bytes read were charged, direct mode would cost the provider far less than shown.</td>
+</tr>
+<tr>
+<td>Prices</td>
+<td>See <a href="#rates-used">Rates used</a></td>
+<td>List prices from third-party listings, not a provider's actual rates.</td>
+</tr>
+</tbody>
+</table>
+<p>The grids assume every sampled granule is attempted once. They leave out retries, timeouts, CMR's own costs, and the collections <code>discover</code> skips as non-array formats.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.annotate", "content.code.copy", "navigation.indexes", "navigation.instant", "navigation.tracking", "search.suggest", "search.share"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -6,13 +6,13 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Survey cloud-hosted NASA CMR collections for VirtualiZarr compatibility.">
+        <meta name="description" content="Track VirtualiZarr coverage of cloud-hosted NASA CMR collections.">
       
       
         <meta name="author" content="Max Jones">
       
       
-        <link rel="canonical" href="https://nasa-impact.github.io/nasa-virtual-zarr-survey/design/architecture/">
+        <link rel="canonical" href="https://nasa-impact.github.io/virtual-zarr-coverage/design/architecture/">
       
       
         <link rel="prev" href="../../glossary/">
@@ -25,15 +25,15 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
     
     
       
-        <title>Survey design - nasa-virtual-zarr-survey</title>
+        <title>Survey design - virtual-zarr-coverage</title>
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
       
         
         <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
@@ -116,7 +116,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../.." title="nasa-virtual-zarr-survey" class="md-header__button md-logo" aria-label="nasa-virtual-zarr-survey" data-md-component="logo">
+    <a href="../.." title="virtual-zarr-coverage" class="md-header__button md-logo" aria-label="virtual-zarr-coverage" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -130,7 +130,7 @@
       <div class="md-header__ellipsis">
         <div class="md-header__topic">
           <span class="md-ellipsis">
-            nasa-virtual-zarr-survey
+            virtual-zarr-coverage
           </span>
         </div>
         <div class="md-header__topic" data-md-component="header-topic">
@@ -233,13 +233,13 @@
     
     
       <div class="md-header__source">
-        <a href="https://github.com/NASA-IMPACT/nasa-virtual-zarr-survey" title="Go to repository" class="md-source" data-md-component="source">
+        <a href="https://github.com/NASA-IMPACT/virtual-zarr-coverage" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
   </div>
   <div class="md-source__repository">
-    nasa-virtual-zarr-survey
+    virtual-zarr-coverage
   </div>
 </a>
       </div>
@@ -269,23 +269,23 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../.." title="nasa-virtual-zarr-survey" class="md-nav__button md-logo" aria-label="nasa-virtual-zarr-survey" data-md-component="logo">
+    <a href="../.." title="virtual-zarr-coverage" class="md-nav__button md-logo" aria-label="virtual-zarr-coverage" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
 
     </a>
-    nasa-virtual-zarr-survey
+    virtual-zarr-coverage
   </label>
   
     <div class="md-nav__source">
-      <a href="https://github.com/NASA-IMPACT/nasa-virtual-zarr-survey" title="Go to repository" class="md-source" data-md-component="source">
+      <a href="https://github.com/NASA-IMPACT/virtual-zarr-coverage" title="Go to repository" class="md-source" data-md-component="source">
   <div class="md-source__icon md-icon">
     
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
   </div>
   <div class="md-source__repository">
-    nasa-virtual-zarr-survey
+    virtual-zarr-coverage
   </div>
 </a>
     </div>
@@ -306,7 +306,7 @@
   <span class="md-ellipsis">
     
   
-    nasa-virtual-zarr-survey
+    virtual-zarr-coverage
   
 
     
@@ -330,6 +330,8 @@
       
         
           
+        
+      
         
       
     
@@ -361,6 +363,11 @@
 
             </a>
             
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
           </div>
         
         <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
@@ -374,6 +381,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../results/history/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coverage over time
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
           </ul>
@@ -420,6 +455,8 @@
   
     
     
+      
+        
       
         
       
@@ -565,6 +602,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#package-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Package layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#measurement-model-the-phases" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -617,6 +665,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Phase 5 — Cubability">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#differences-and-remedy-tiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Differences and remedy tiers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -754,6 +819,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#granules-with-several-files-and-geotiff-overviews" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Granules with several files, and GeoTIFF overviews
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hdf4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HDF4
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#timeout-mechanism" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -794,6 +881,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="What&#39;s not exercised">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#read-validation-gap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read-validation gap
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -865,21 +969,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#data-flow" class="md-nav__link">
+  <a href="#cap" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Data flow
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#cap-warning" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Cap warning
+        Cap
       
     </span>
   </a>
@@ -997,16 +1090,60 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#repro-and-structural-inspection" class="md-nav__link">
+  <a href="#investigate-script-generation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Repro and structural inspection
+        Investigate (script generation)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Repro and structural inspection">
+    <nav class="md-nav" aria-label="Investigate (script generation)">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#two-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Two modes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#target-resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target resolution
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_inspectpy-runtime-per-format-structural-dispatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        _inspect.py — runtime per-format structural dispatch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shared-script-template" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared script template
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#the-debug-loop" class="md-nav__link">
@@ -1048,10 +1185,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#duckdb-outputsurveyduckdb" class="md-nav__link">
+  <a href="#state-outputstatejson" class="md-nav__link">
     <span class="md-ellipsis">
       
-        DuckDB (output/survey.duckdb)
+        State (output/state.json)
       
     </span>
   </a>
@@ -1093,6 +1230,95 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Reporting">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Features
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#snapshots-and-history" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Snapshots and history
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Snapshots and history">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#locked-sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Locked sample
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#state-loading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State loading
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#summary-digest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary digest
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#release-vs-preview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Release vs preview
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#history-page-rendering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        History page rendering
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1277,6 +1503,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cost/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What a survey run costs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1363,7 +1617,7 @@
   <span class="md-ellipsis">
     
   
-    Discover (Phase 1)
+    discover
   
 
     
@@ -1391,7 +1645,35 @@
   <span class="md-ellipsis">
     
   
-    Sample (Phase 2)
+    sample
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/prefetch/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    prefetch
   
 
     
@@ -1419,7 +1701,7 @@
   <span class="md-ellipsis">
     
   
-    Attempt (Phases 3 and 4)
+    attempt
   
 
     
@@ -1440,14 +1722,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../api/report/" class="md-nav__link">
+      <a href="../../api/render/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Report (Phase 5 and render)
+    render
   
 
     
@@ -1468,14 +1750,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../api/cubability/" class="md-nav__link">
+      <a href="../../api/investigate/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Cubability
+    investigate
   
 
     
@@ -1496,14 +1778,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../api/taxonomy/" class="md-nav__link">
+      <a href="../../api/run/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Taxonomy
+    run
   
 
     
@@ -1524,42 +1806,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../api/repro/" class="md-nav__link">
+      <a href="../../api/overrides/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Repro
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../api/inspect/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Inspect
+    Collection overrides
   
 
     
@@ -1667,6 +1921,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#package-layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Package layout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#measurement-model-the-phases" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1719,6 +1984,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Phase 5 — Cubability">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#differences-and-remedy-tiers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Differences and remedy tiers
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -1856,6 +2138,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#granules-with-several-files-and-geotiff-overviews" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Granules with several files, and GeoTIFF overviews
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hdf4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        HDF4
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#timeout-mechanism" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1896,6 +2200,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="What&#39;s not exercised">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#read-validation-gap" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read-validation gap
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -1967,21 +2288,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#data-flow" class="md-nav__link">
+  <a href="#cap" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Data flow
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#cap-warning" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Cap warning
+        Cap
       
     </span>
   </a>
@@ -2099,16 +2409,60 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#repro-and-structural-inspection" class="md-nav__link">
+  <a href="#investigate-script-generation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Repro and structural inspection
+        Investigate (script generation)
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Repro and structural inspection">
+    <nav class="md-nav" aria-label="Investigate (script generation)">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#two-modes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Two modes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#target-resolution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Target resolution
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_inspectpy-runtime-per-format-structural-dispatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        _inspect.py — runtime per-format structural dispatch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#shared-script-template" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Shared script template
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#the-debug-loop" class="md-nav__link">
@@ -2150,10 +2504,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#duckdb-outputsurveyduckdb" class="md-nav__link">
+  <a href="#state-outputstatejson" class="md-nav__link">
     <span class="md-ellipsis">
       
-        DuckDB (output/survey.duckdb)
+        State (output/state.json)
       
     </span>
   </a>
@@ -2195,6 +2549,95 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Reporting">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Features
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#snapshots-and-history" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Snapshots and history
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Snapshots and history">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#locked-sample" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Locked sample
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#state-loading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        State loading
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#summary-digest" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary digest
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#release-vs-preview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Release vs preview
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#history-page-rendering" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        History page rendering
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -2366,8 +2809,8 @@
 <h2 id="purpose">Purpose<a class="headerlink" href="#purpose" title="Permanent link">&para;</a></h2>
 <p>Measure, for each cloud-hosted NASA CMR collection of an array-like format, how far the stack gets when asked to virtualize it. The pipeline runs in five phases, of which 3, 4a, 4b, and 5 are the substantive measurement points (1 and 2 are setup):</p>
 <ol>
-<li><strong>Discover</strong> (Phase 1): enumerate CMR collections into DuckDB.</li>
-<li><strong>Sample</strong> (Phase 2): pick N granules per collection, stratified across the temporal extent.</li>
+<li><strong>Discover</strong> (Phase 1): enumerate CMR collections into <code>output/state.json</code>.</li>
+<li><strong>Sample</strong> (Phase 2): pick N granules per collection, stratified across positional offsets in CMR's <code>revision_date</code> ordering.</li>
 <li><strong>Parsability</strong> (Phase 3): can a VirtualiZarr parser read the file's metadata into a <code>ManifestStore</code>?</li>
 <li><strong>Datasetability / Datatreeability</strong> (Phase 4a / 4b): can that <code>ManifestStore</code> be materialized into an <code>xarray.Dataset</code> (4a) or <code>xarray.DataTree</code> (4b)? 4b runs in parallel with 4a so hierarchical files that fail 4a with <code>CONFLICTING_DIM_SIZES</code> are still rescued.</li>
 <li><strong>Cubability</strong> (Phase 5): across N stratified granules of a collection, are the per-granule datasets structurally compatible enough to be concatenated into one coherent virtual cube?</li>
@@ -2384,25 +2827,93 @@
 <li>No DataTree-aware Cubability. Phase 4b (Datatreeability) is implemented and records whether <code>ManifestStore.to_virtual_datatree()</code> succeeds, but the Cubability check (Phase 5) still operates on flat <code>xr.Dataset</code> fingerprints; tree-only collections are reported as <code>NOT_ATTEMPTED</code> for Cubability.</li>
 </ul>
 <h2 id="pipeline">Pipeline<a class="headerlink" href="#pipeline" title="Permanent link">&para;</a></h2>
-<p>Single CLI <code>nasa-virtual-zarr-survey</code> with five phase subcommands plus a <code>pilot</code> convenience wrapper. Phases share state through a DuckDB checkpoint DB and a DAAC-partitioned Parquet dataset.</p>
+<p>Single CLI <code>vzc</code> with one subcommand per phase plus <code>prefetch</code> (cache writer) and <code>run</code> (provenance bundling). Phases share state through a <code>state.json</code> checkpoint and a DAAC-partitioned Parquet dataset.</p>
 <div class="highlight"><pre><span></span><code>earthaccess.search_datasets(cloud_hosted=True, provider=&lt;EOSDIS&gt;)
   ↓
-discover → collections (DuckDB)                       [Phase 1]
+discover  → collections (state.json)                  [Phase 1]
   ↓
-sample   → granules  (DuckDB)                         [Phase 2]
+sample    → granules   (state.json)                   [Phase 2]
   ↓
-attempt  → results.parquet, one row per granule       [Phases 3, 4a, 4b]
+prefetch  → on-disk cache (HTTPS-only, popularity order)  [Phase 2.5; required for --access external]
+  ↓
+attempt   → results.parquet, one row per granule      [Phases 3, 4a, 4b]
   ├─ Parsability:      parser(url=url, registry=...)
   ├─ Datasetability:   manifest_store.to_virtual_dataset()      (4a)
   └─ Datatreeability:  manifest_store.to_virtual_datatree()     (4b, parallel with 4a)
   ↓
-report   → report.md + figures                        [Phase 5: cubability rollup]
+render    → docs/results/index.md + figures           [Phase 5: cubability rollup]
 </code></pre></div>
 <ul>
 <li><code>discover</code> and <code>sample</code> are idempotent and safe to re-run.</li>
 <li><code>attempt</code> is resumable: it skips <code>(collection, granule)</code> pairs already present in the Parquet log.</li>
-<li><code>report</code> is cheap and side-effect-free; re-run after any taxonomy refinement.</li>
+<li><code>render</code> is cheap and side-effect-free; re-run after any taxonomy refinement.</li>
 </ul>
+<p><code>run</code> (the snapshot orchestrator) chains <code>attempt</code> + <code>render --no-render --export ...</code> against <code>config/locked_sample.json</code> instead of the live <code>output/state.json</code>, writing a <code>*.summary.json</code> digest under <code>docs/results/history/&lt;slug&gt;.summary.json</code>.</p>
+<h2 id="package-layout">Package layout<a class="headerlink" href="#package-layout" title="Permanent link">&para;</a></h2>
+<p>The package is split into five tiers plus three top-level modules. Each tier may import only from layers below it:</p>
+<div class="highlight"><pre><span></span><code>src/vzc/
+├── __init__.py             # public API: 11 re-exported names
+├── __main__.py             # click group + register loop
+├── _config.py              # hardcoded paths + cache_dir() env lookup
+├── snapshot.py             # public `run` (snapshot orchestrator) + RunInputs
+│
+├── core/                   # data shapes + tiny classifiers
+│   ├── types.py            # PendingGranule, VerdictRow, Fingerprint, ...
+│   ├── formats.py          # FormatFamily + classify_format
+│   ├── taxonomy.py         # Bucket + classify
+│   └── processing_level.py # parse_rank
+│
+├── state/                  # state.json + Parquet readers
+│   ├── _io.py              # SurveyState, CollectionRow, GranuleRow, load/save_state
+│   ├── _digest.py          # *.summary.json read/write
+│   └── _results.py         # pyarrow helpers over results/*.parquet
+│
+├── cmr/                    # NASA CMR access
+│   ├── _discover.py        # fetch_collection_dicts, discover()
+│   ├── _sample.py          # sample(), sample_one_collection
+│   ├── _popularity.py      # usage_score-ordered top-N picks
+│   ├── _opendap.py         # cloud-OPeNDAP UMM-S detection
+│   └── _providers.py       # EOSDIS provider list
+│
+├── pipeline/               # survey compute + diagnostics
+│   ├── _attempt.py         # attempt_one + attempt() + AttemptResult
+│   ├── _prefetch.py        # HTTPS-only download loop; cache writer
+│   ├── _cubability.py      # Phase 5 algorithm + fingerprints
+│   ├── _overrides.py       # CollectionOverride + OverrideRegistry
+│   ├── _investigate.py     # `investigate(...)`: virtual + native script gen
+│   ├── _probe.py           # target resolution + native-mode template
+│   ├── _scripts.py         # shared script-template emitters
+│   ├── _inspect.py         # per-format structural dispatch (used at runtime)
+│   └── _stores.py          # S3 + HTTPS + cache stores; EDL credential cache
+│
+├── render/                 # markdown + figures + history
+│   ├── _orchestrate.py     # public `render()` + private `_run_render()`
+│   ├── _aggregate.py       # pyarrow rollups (verdicts, taxonomy, cubability)
+│   ├── _markdown.py        # pure renderers: data → Markdown
+│   ├── _figures.py         # holoviews + bokeh + matplotlib charts
+│   ├── _history.py         # Coverage-over-time page
+│   └── _intros.py          # config/feature_introductions.toml reader
+│
+└── cli/                    # click commands
+    ├── _options.py         # --cache-max-size parser
+    ├── _summaries.py       # one-line summaries printed by subcommands
+    ├── _listings.py        # `discover --list` table renderer
+    └── commands/
+        ├── discover.py  sample.py     prefetch.py
+        ├── attempt.py   render.py     investigate.py
+        └── run.py
+</code></pre></div>
+<p>Layer rules (each layer may import only from layers below):</p>
+<div class="highlight"><pre><span></span><code>cli       → snapshot, render, pipeline, cmr, state, core, _config
+snapshot  → render, pipeline, cmr, state, core, _config
+render    → state, core, _config
+pipeline  → cmr, state, core, _config
+cmr       → state, core, _config
+state     → core, _config
+core      → (stdlib + pyarrow only)
+_config   → (stdlib only)
+</code></pre></div>
+<p>Submodules under each tier are underscore-prefixed; the tier's public API lives in <code>__init__.py</code> re-exports. Consumers should import from the package, not the underscore submodule (<code>from vzc.state import load_state</code>, not <code>from vzc.state._io import load_state</code>).</p>
 <h2 id="measurement-model-the-phases">Measurement model (the phases)<a class="headerlink" href="#measurement-model-the-phases" title="Permanent link">&para;</a></h2>
 <p>Each phase is recorded independently on every per-granule attempt so reviewers can see where in the stack a failure occurs without re-running the pipeline. Phases 4a and 4b run in parallel after Phase 3 succeeds: a collection can be datasetable, datatreeable, both, or neither.</p>
 <h3 id="phase-3-parsability">Phase 3 — Parsability<a class="headerlink" href="#phase-3-parsability" title="Permanent link">&para;</a></h3>
@@ -2445,7 +2956,7 @@ report   → report.md + figures                        [Phase 5: cubability rol
 </tr>
 <tr>
 <td><code>HDF4</code></td>
-<td><em>(no parser — recorded as <code>NoParserAvailable</code>)</em></td>
+<td><code>HDF4Parser</code> (reads through kerchunk and fsspec; see <a href="#hdf4">HDF4</a>)</td>
 </tr>
 </tbody>
 </table>
@@ -2472,17 +2983,75 @@ report   → report.md + figures                        [Phase 5: cubability rol
 <p>No fingerprint is captured from the datatree (see Phase 5).</p>
 <h3 id="phase-5-cubability">Phase 5 — Cubability<a class="headerlink" href="#phase-5-cubability" title="Permanent link">&para;</a></h3>
 <p>Run at report time, not at attempt time. Gated on Phase 4a only — collections whose sampled granules all produced an <code>xr.Dataset</code>. Tree-only collections (4a failed, 4b succeeded) get <code>NOT_ATTEMPTED</code>; extending Cubability to <code>xr.DataTree</code> nodes is a future work item.</p>
-<p>For each eligible collection, <code>check_cubability(fingerprints)</code> runs a sequence of pass/fail checks:</p>
+<p>Collections below <code>processing_level.CUBE_MIN_RANK</code> (L3 by default) get the verdict <code>EXCLUDED_BY_POLICY</code> and are removed from the cubability denominator in the rolled-up tables. Most L2 swath/orbital products do not combine into a single cube, so counting them as cubability failures would be misleading. Their granules are still compared, and the differences, remedy tier and <code>kinds_checked</code> are recorded on the result next to the policy verdict: a swath product delivered on a fixed grid per pass does stack (SWOT L2 LR SSH has been built that way, on <code>cycle</code> and <code>pass</code> dimensions), and the comparison is what shows it.</p>
+<p>For each eligible collection, <code>check_cubability(fingerprints)</code> runs every check below and keeps every difference it finds, so the result lists all the ways the granules disagree and not only the first:</p>
 <ol>
-<li>Variable name sets match across granules.</li>
-<li>Per-variable dtype / dims / codecs match.</li>
-<li>A concat dimension can be unambiguously identified (preferring a size-varying dim; falling back to a dim with differing coord value hashes).</li>
-<li>All non-concat dim sizes match.</li>
+<li>Variable name sets match across granules. Checks 2 and 3 then run on the variables every granule carries.</li>
+<li>Per-variable dtype / dims / codecs match. Codecs are compared by name, then by a digest of the whole codec chain with its parameters (<code>CODEC_PARAMETERS_DIFFER</code>), so a deflate level or shuffle element size that changes mid-record is seen.</li>
+<li>Per-variable and per-coordinate attributes a CF decoder reads match: <code>units</code> and <code>calendar</code>, <code>scale_factor</code>, <code>add_offset</code>, <code>_FillValue</code>, <code>missing_value</code>, and the stored array's fill value. An absent <code>scale_factor</code> equals 1, an absent <code>add_offset</code> equals 0, an absent or <code>gregorian</code> calendar equals <code>standard</code>, and a granule that states no <code>units</code> is left out of the units comparison.</li>
+<li>
+<p>A concat dimension is looked for (preferring a size-varying dim; falling back to a dim with differing coord value hashes). A coordinate that some granules lack is compared only among the granules that have it, and a dimension that some granules lack is ignored. Three outcomes:</p>
+<ul>
+<li>one candidate: that is the concat dimension;</li>
+<li>none: no dimension varies, so the granules share one layout and join along a <em>new</em> dimension (<code>NEEDS_NEW_DIMENSION</code>). Checks 5, 6, 8 and 9 then have nothing to find and count as run;</li>
+<li>several: ambiguous. Checks 5, 6, 8 and 9 are skipped and the verdict is <code>INCONCLUSIVE</code> unless something else already blocks.</li>
+</ul>
+</li>
+<li>
+<p>All non-concat dim sizes match.</p>
+</li>
 <li>All non-concat coord value hashes match.</li>
-<li>Per-variable chunk sizes on non-concat axes match.</li>
-<li>Concat-dim coord ranges are monotonic and non-overlapping across granules.</li>
+<li>Per-variable chunk shapes match on every axis, the concat axis included.</li>
+<li>No granule other than the latest sampled one has a length along the concat axis that is not a multiple of its chunk length. Where the sample's order along the axis is unknown, a single such granule is excused instead.</li>
+<li>Concat-dim coord ranges are monotonic and non-overlapping across granules. Granules with the very same coordinate values are reported separately as <code>COINCIDENT_GRANULES</code>: CMR can hold both a forward-stream file and its reprocessed replacement for one slot, and the remedy there is to choose one, not to give up.</li>
 </ol>
-<p>Verdicts: <code>FEASIBLE</code>, <code>INCOMPATIBLE</code>, <code>INCONCLUSIVE</code> (e.g. ambiguous concat dim, all granules identical), <code>NOT_ATTEMPTED</code> (Phase 4 didn't fully pass).</p>
+<p>When granule IDs are passed in (<code>labels</code>, which <code>render</code> does), each difference's detail ends with the granules on each side of it, for example <code>[G1, G2 | G3]</code>. A sample can straddle two eras of a record; seeing that a difference splits the sample cleanly in two suggests two stores, not an unjoinable record.</p>
+<p>Verdicts: <code>FEASIBLE</code>, <code>INCOMPATIBLE</code>, <code>INCONCLUSIVE</code> (e.g. ambiguous concat dim, all granules identical), <code>NOT_ATTEMPTED</code> (Phase 4 didn't fully pass), <code>EXCLUDED_BY_POLICY</code> (processing level below <code>CUBE_MIN_RANK</code>).</p>
+<h4 id="differences-and-remedy-tiers">Differences and remedy tiers<a class="headerlink" href="#differences-and-remedy-tiers" title="Permanent link">&para;</a></h4>
+<p>The verdict answers one question: would combining these granules with released tools raise? Two things it cannot say are carried separately on the result.</p>
+<p>Each difference has a <strong>kind</strong> (<code>DifferenceKind</code>), the variable, coordinate or dimension it concerns, and the evidence in words. A kind is <strong>silent</strong> when a combine does not raise on it. Silent differences do not change the verdict, which is why a <code>FEASIBLE</code> collection can still list some: per-granule time units, differing packing attributes, differing units, differing stored fill values, and a variable missing from some granules (VirtualiZarr 2.8 joins those, and the variable reads as its fill value where absent). Which kinds are silent is a claim about VirtualiZarr, so a unit test performs a real combine for each kind it can construct and fails if the claim stops holding.</p>
+<p>Each kind sits in a <strong>remedy tier</strong> (<code>RemedyTier</code>), and a collection's tier is that of its hardest difference:</p>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Meaning</th>
+<th>Kinds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NO_DIFFERENCE</code></td>
+<td>The sampled granules agree on everything compared.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>BUILD_OPTION</code></td>
+<td>Released tools give a correct store if it is built a particular way.</td>
+<td><code>TIME_ENCODING_DIFFERS</code> (load the variable so each granule is decoded with its own units), <code>VARIABLES_DIFFER</code> (build over the shared variables, or accept fill values where a variable is absent), <code>NEEDS_NEW_DIMENSION</code> (place each granule on a new dimension), <code>COINCIDENT_GRANULES</code> (choose one file per slot), <code>FILL_VALUE_DIFFERS</code> (write Zarr v3; see below)</td>
+</tr>
+<tr>
+<td><code>NEEDS_REVIEW</code></td>
+<td>Whether the difference matters is a question about the data, not the tools; someone who knows the product has to answer it.</td>
+<td><code>UNITS_DIFFER</code></td>
+</tr>
+<tr>
+<td><code>PROTOTYPE</code></td>
+<td>Joined so far only with codecs and store features that are not in released Zarr, VirtualiZarr or Icechunk.</td>
+<td><code>CODECS_DIFFER</code>, <code>CODEC_PARAMETERS_DIFFER</code>, <code>DTYPE_DIFFERS</code>, <code>CHUNK_SHAPE_DIFFERS</code> (off the join axis), <code>CONCAT_CHUNK_LENGTH_DIFFERS</code> (along it), <code>INTERIOR_PARTIAL_CHUNK</code>, <code>PACKING_DIFFERS</code> (scale factor, offset), <code>MISSING_VALUE_MARKER_DIFFERS</code> (<code>_FillValue</code>, <code>missing_value</code>), <code>UNWRITTEN_CHUNK_FILL_DIFFERS</code></td>
+</tr>
+<tr>
+<td><code>NO_KNOWN_ROUTE</code></td>
+<td>No way to present the granules as one array without rewriting or reinterpreting the data is known to this survey.</td>
+<td><code>DIMS_DIFFER</code>, <code>DIM_SIZE_DIFFERS</code>, <code>COORD_VALUES_DIFFER</code>, <code>CONCAT_COORD_OVERLAPS</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Units differences are for review.</strong> A joined array carries one <code>units</code> string, so where granules state different ones some of them end up mislabelled. That can be a relabelling of the same quantity (<code>fraction (between 0 and 1)</code> becoming <code>1</code>) or a real change in the numbers (<code>K</code> becoming <code>degC</code>), and the survey cannot tell which. <code>UNITS_DIFFER</code> therefore sits in its own tier, <code>NEEDS_REVIEW</code>, ranked above <code>BUILD_OPTION</code> and below <code>PROTOTYPE</code>: a collection whose hardest difference is a units change is counted as needing a person, not as a dead end. The difference carries structured <code>evidence</code> for that person: per units string, the granules stating it and the distinct values among them of <code>long_name</code>, <code>standard_name</code>, <code>valid_min</code>, <code>valid_max</code>, <code>valid_range</code>, <code>scale_factor</code>, <code>add_offset</code> and the data type, plus <code>spelling_only</code> (the strings are equal once case and everything but letters and digits are ignored). The report lists each case in a "Units differences for review" table and the summary digest keeps the full evidence. Units on a time axis (<code>… since …</code>) are <code>TIME_ENCODING_DIFFERS</code> instead, and a granule that states no units is left out.</p>
+<p>A stored fill value is read in two situations. A chunk that was never written reads as it, in any format; the fingerprint records whether a variable's manifest has chunks without a reference, and a fill difference in a sample with such a granule is <code>UNWRITTEN_CHUNK_FILL_DIFFERS</code>. Otherwise it is <code>FILL_VALUE_DIFFERS</code>: harmless in a Zarr v3 store, where xarray masks on the CF <code>_FillValue</code> attribute only, but in Zarr v2 or Kerchunk output xarray also uses the stored fill value as the missing-value mask when the variable has no CF <code>_FillValue</code>.</p>
+<p>The tier of a kind is a judgment recorded in one table (<code>_KIND_INFO</code> in <code>pipeline/_cubability.py</code>), with a sentence of reasoning per kind in <code>DIFFERENCE_REMEDIES</code>; the report prints both. Moving a kind to another tier as tools change is a one-line edit plus its test.</p>
+<p>The result also carries <code>kinds_checked</code>, the kinds that were looked for. The checks that need a concat dimension are left out of it when none was found, and the attribute checks when the fingerprints predate attribute capture. A kind missing from it was not ruled out; <code>compare</code> uses it so that a check that did not run is never counted as "found nothing".</p>
+<p>The tier is <code>None</code> when the granules were not compared (fewer than two fingerprints, or the collection never reached this phase), and when no concat dimension was found and nothing differed, since <code>NO_DIFFERENCE</code> is only claimed once every structural check has run. With no concat dimension and some differences, the tier is the hardest one found, which is a lower bound. A tier is a statement about the granules sampled: <code>NO_DIFFERENCE</code> means no difference appeared in the sample, not that the record has none.</p>
 <h3 id="per-granule-result-record">Per-granule result record<a class="headerlink" href="#per-granule-result-record" title="Permanent link">&para;</a></h3>
 <p>Every <code>attempt_one</code> call produces exactly one <code>AttemptResult</code>, serialized as one Parquet row. Key fields:</p>
 <table>
@@ -2535,11 +3104,12 @@ report   → report.md + figures                        [Phase 5: cubability rol
 <h3 id="provider-universe">Provider universe<a class="headerlink" href="#provider-universe" title="Permanent link">&para;</a></h3>
 <p><code>providers.py::get_eosdis_providers()</code> returns a hard-coded snapshot of EOSDIS DAAC providers, ported from <code>titiler-cmr-compatibility</code>. It is a pure list; re-check annually against <code>https://cmr.earthdata.nasa.gov/search/providers</code>.</p>
 <h3 id="discover-modes">Discover modes<a class="headerlink" href="#discover-modes" title="Permanent link">&para;</a></h3>
-<p><code>discover</code> has three mutually-exclusive modes:</p>
+<p><code>discover</code> has four mutually-exclusive modes:</p>
 <ul>
 <li><strong>Default:</strong> <code>earthaccess.search_datasets(cloud_hosted=True, provider=&lt;EOSDIS list&gt;, count=limit)</code>. <code>limit=None</code> means all.</li>
 <li><strong><code>--top N</code>:</strong> top-N collections across all EOSDIS providers, ranked by CMR's <code>usage_score</code>.</li>
 <li><strong><code>--top-per-provider N</code>:</strong> top-N per provider, concatenated.</li>
+<li><strong><code>--short-names PATH</code>:</strong> the explicit <code>(short_name, version)</code> list in a CSV. One <code>earthaccess.search_datasets(short_name=..., version=..., cloud_hosted=True, provider=&lt;EOSDIS list&gt;)</code> call per distinct row (<code>version</code> omitted when the row has none). Every match is kept; rows with zero or several matches are logged and reported in the summary instead of raising. <code>run_meta["sampling_mode"]</code> records <code>short-names=&lt;file name&gt;</code>.</li>
 </ul>
 <p>Popularity ranking (<code>popularity.py</code>) queries <code>POST https://cmr.earthdata.nasa.gov/search/collections.json</code> directly — not via <code>earthaccess</code> — because the Python wrapper doesn't expose <code>sort_key[]=-usage_score</code>. CMR caps any single page at 2000 rows and does not support paging for this sort, so <code>num &gt; 2000</code> raises.</p>
 <p>For top-N modes, the flow is: fetch concept IDs with <code>usage_score</code> sort, then batch-fetch UMM-JSON in chunks of 100 via <code>earthaccess.search_datasets(concept_id=batch)</code>.</p>
@@ -2561,14 +3131,12 @@ report   → report.md + figures                        [Phase 5: cubability rol
 <p><code>formats.classify_format(declared, url)</code> maps a CMR-declared format string (case-insensitive) or file extension to one of eight <code>FormatFamily</code> values. The declared-string mapping is the same one used by <code>titiler-cmr-compatibility</code>, extended with <code>DMR++</code> and variants.</p>
 <p>Collections with no declared format get <code>skip_reason="format_unknown"</code> at discover time. <code>sample</code> later probes one granule; if the granule's UMM-JSON also lacks a format, or the probed format is non-array, the collection stays skipped. This two-phase probing avoids burning granule queries on thousands of collections at discover time.</p>
 <p>Collections whose declared format is known but non-array (shapefile, CSV, PDF, etc.) get <code>skip_reason="non_array_format"</code> immediately.</p>
+<p><code>processing_level</code> is recorded on every collection but does not gate sampling. Per-granule virtualization (parsability/datasetability) is processing-level-agnostic — an L1B HDF5 granule loads as an <code>xarray.Dataset</code> just fine, even if its swath/orbital geometry means it can't combine into a single cube. The L&lt;3 cube-exclusion lives in the cubability phase (<code>processing_level.CUBE_MIN_RANK</code>), which is the only phase where the constraint actually applies.</p>
 <h3 id="sampling">Sampling<a class="headerlink" href="#sampling" title="Permanent link">&para;</a></h3>
-<p>For each array-like collection, 5 granules are sampled.</p>
-<ul>
-<li><strong>Stratified (preferred):</strong> split the temporal extent into 5 equal bins; for each bin, call <code>earthaccess.search_data(concept_id, temporal=(bin_start, bin_end), count=1)</code>. If a bin returns no granules, it is silently dropped (fewer than 5 rows but still <code>stratified=True</code>).</li>
-<li><strong>Fallback:</strong> if the temporal extent is missing, call <code>search_data(concept_id, count=5)</code> and assign synthetic <code>temporal_bin=0..4</code> with <code>stratified=False</code>.</li>
-</ul>
-<p>The <code>stratified</code> flag propagates to the Parquet log so the final report can distinguish genuine temporal coverage from fallback sampling.</p>
-<p>Each granule row also records the <code>access_mode</code> it was sampled under (<code>direct</code> or <code>external</code>). On a re-run with a different <code>--access</code>, <code>run_sample</code> deletes existing rows whose mode does not match and re-samples those collections so the URL scheme in the granules table always agrees with the requested mode. A warning is logged listing the affected collections so the operator knows existing rows in <code>output/results/*.parquet</code> still reference the old URLs.</p>
+<p>For each array-like collection, 5 granules are sampled using a single positional-stratification path.</p>
+<p>Granules are sorted by <code>revision_date</code> ascending (CMR sort key). <code>n_bins</code> evenly-spaced positional offsets are computed across <code>coll["num_granules"]</code>; if that count is <code>None</code>, <code>_hits()</code> issues one CMR request reading the <code>cmr-hits</code> response header to refresh it. For each offset, <code>_fetch_at_offset(concept_id, offset)</code> calls <code>cmr.earthdata.nasa.gov/search/granules.umm_json?collection_concept_id=...&amp;sort_key=revision_date&amp;page_size=1&amp;page_num=offset+1</code>. If a bin returns no granule (rare CMR pagination race), the request is retried once at the adjacent offset (<code>offset - 1</code>, or <code>offset + 1</code> when <code>offset == 0</code>); on second failure a warning is logged and the bin is skipped. When <code>num_granules &lt;= n_bins</code>, all granules are fetched directly rather than stratifying.</p>
+<p>Sorting by <code>revision_date</code> rather than observation time means codec heterogeneity introduced by reprocessing campaigns lands in different bins by construction: a 2010 swath reprocessed in 2025 carries the 2025 codec, and positional stratification captures it. CMR stamps <code>revision_date</code> on every granule at ingest, so this strategy works equally well for collections with or without a declared temporal extent.</p>
+<p>Each granule row records both <code>s3_url</code> (for <code>--access direct</code>) and <code>https_url</code> (for <code>--access external</code>). Sample makes one <code>data_links</code> call per access mode at sample time, so flipping <code>--access</code> on later runs requires no re-sampling — <code>attempt</code> just picks the matching URL off the granule.</p>
 <h3 id="rate-limiting-and-politeness">Rate-limiting and politeness<a class="headerlink" href="#rate-limiting-and-politeness" title="Permanent link">&para;</a></h3>
 <p>No explicit rate limiting. <code>discover</code> issues O(1) CMR calls (one paged <code>search_datasets</code>, or N/100 concept-id batches in top-N mode). <code>sample</code> issues O(collections × 5) granule-search calls. <code>attempt</code> hits S3 / DAAC HTTPS gateways directly and does not touch CMR. A full survey is ~10k attempts and runs in ~1 workday.</p>
 <h2 id="virtualizarr-interactions">VirtualiZarr interactions<a class="headerlink" href="#virtualizarr-interactions" title="Permanent link">&para;</a></h2>
@@ -2581,16 +3149,31 @@ report   → report.md + figures                        [Phase 5: cubability rol
 <h3 id="registry-construction">Registry construction<a class="headerlink" href="#registry-construction" title="Permanent link">&para;</a></h3>
 <div class="highlight"><pre><span></span><code><span class="c1"># _build_registry</span>
 <span class="n">parsed</span> <span class="o">=</span> <span class="n">urlparse</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
-<span class="n">scheme</span> <span class="o">=</span> <span class="n">parsed</span><span class="o">.</span><span class="n">scheme</span> <span class="ow">or</span> <span class="s2">&quot;s3&quot;</span>
+<span class="n">scheme</span> <span class="o">=</span> <span class="n">parsed</span><span class="o">.</span><span class="n">scheme</span> <span class="ow">or</span> <span class="s2">"s3"</span>
 <span class="n">bucket</span> <span class="o">=</span> <span class="n">parsed</span><span class="o">.</span><span class="n">netloc</span>
-<span class="k">return</span> <span class="n">ObjectStoreRegistry</span><span class="p">({</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">scheme</span><span class="si">}</span><span class="s2">://</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">:</span> <span class="n">store</span><span class="p">})</span>
+<span class="k">return</span> <span class="n">ObjectStoreRegistry</span><span class="p">({</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">scheme</span><span class="si">}</span><span class="s2">://</span><span class="si">{</span><span class="n">bucket</span><span class="si">}</span><span class="s2">"</span><span class="p">:</span> <span class="n">store</span><span class="p">})</span>
 </code></pre></div>
 <p>One registry entry per attempt, keyed by <code>scheme://netloc</code>. In direct mode the netloc is an S3 bucket; in external mode it is a DAAC HTTPS host. This works because every URL for a given attempt lives under one host / bucket; VirtualiZarr parsers that follow internal references (e.g. DMR++ pointing to a sidecar) within the same host / bucket are naturally covered, but cross-host references are not.</p>
+<h3 id="granules-with-several-files-and-geotiff-overviews">Granules with several files, and GeoTIFF overviews<a class="headerlink" href="#granules-with-several-files-and-geotiff-overviews" title="Permanent link">&para;</a></h3>
+<p>A granule can list several files, and the format a collection declares in CMR does not always say which one holds the data. OPERA RTC-S1 declares HDF5; its <code>.h5</code> is 100 KB of metadata and its imagery is in GeoTIFFs. Two rules follow.</p>
+<p><strong><code>sample</code> picks the data file.</strong> Among a granule's links whose extension is an array format the survey reads, it takes the largest when CMR gives file sizes for more than one; otherwise one in the collection's declared format, counting netCDF-4 and HDF5 as one family; otherwise the first link. The size it records is that file's.</p>
+<p><strong><code>attempt</code> parses a file as what it is.</strong> When the sampled file's extension names a different kind of format from the collection's, the file wins, so the GeoTIFF in an "HDF5" collection goes to the GeoTIFF parser. A <code>.h5</code> file in a netCDF-4 collection changes nothing.</p>
+<p>Only one file per granule is read. A granule whose variables are spread over several files (one GeoTIFF per polarization or band) is surveyed through one of them.</p>
+<p><strong>GeoTIFFs are read at full resolution.</strong> A cloud-optimized GeoTIFF holds reduced-resolution overviews beside the image. Read together they share dimension names at different sizes, and neither a Dataset nor a DataTree opens. <code>dispatch_parser</code> therefore passes <code>ifd=0</code> to the GeoTIFF parser unless an override sets <code>ifd</code> itself.</p>
+<h3 id="hdf4">HDF4<a class="headerlink" href="#hdf4" title="Permanent link">&para;</a></h3>
+<p><code>HDF4Parser</code> (VirtualiZarr 2.8) is dispatched for the HDF4 family. Three things about it shape how the survey uses it and reads its results.</p>
+<p><strong>It opens the file with fsspec, not through the registry.</strong> The parser drives kerchunk's HDF4 decoder, which takes a URL and fsspec storage options. So for families in <code>FSSPEC_FAMILIES</code>:</p>
+<ul>
+<li>with <code>--access external</code>, <code>attempt_one</code> points the parser at the cached file itself (a <code>file://</code> URL and a <code>LocalStore</code> for its directory) instead of the granule's HTTPS URL, which fsspec could not read through the cache-only store. The references it writes are then local paths, which is all the survey needs from them;</li>
+<li>with <code>--access direct</code>, <code>StoreCache.fsspec_s3_options</code> gives the parser the same temporary S3 credentials the <code>S3Store</code> holds, as <code>reader_options={"storage_options": ...}</code>.</li>
+</ul>
+<p><strong>It is new and has been exercised on few products.</strong> A parser that fails is a different finding from a format with no parser, and calls for different work. The features view keeps them apart: <code>NO_PARSER</code> is <em>missing</em>; every other reader failure is <em>reader needs work</em>, labelled <code>&lt;format&gt; reader: &lt;what it lacks&gt;</code> and kept separate per format family. For HDF4 the expected result across much of the archive is a set of such gaps, and the survey is set up to say which. Six buckets were added from running it on NASA HDF4 granules: <code>MISSING_DATA_REFERENCES</code>, <code>DIMENSION_NAMES_MISMATCH</code>, <code>NON_UTF8_TEXT</code>, <code>NON_NUMERIC_ATTRIBUTE</code>, <code>PARSER_ASSERTION</code> and <code>EMPTY_DATASET</code> (see the <a href="../taxonomy/">taxonomy</a>).</p>
+<p><strong>It can return a store with nothing in it.</strong> For some products the parser raises nothing and yields no variables. <code>attempt_one</code> therefore fails the Dataset phase with <code>EmptyDataset</code> when the Dataset has no variables, and the DataTree phase with <code>EmptyDataTree</code> when no group holds one. This applies to every parser: a file whose variables all live in child groups now fails as a flat Dataset and passes as a DataTree, where before it passed both.</p>
 <h3 id="timeout-mechanism">Timeout mechanism<a class="headerlink" href="#timeout-mechanism" title="Permanent link">&para;</a></h3>
 <p>Each attempt runs inside a daemon <code>threading.Thread</code>. The worker fires three <code>threading.Event</code>s — one per phase (parse, dataset, datatree) — as each completes. The main thread waits on each event in turn with its own <code>timeout_s</code> budget:</p>
 <div class="highlight"><pre><span></span><code><span class="n">thread</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">Thread</span><span class="p">(</span><span class="n">target</span><span class="o">=</span><span class="n">_runner</span><span class="p">,</span> <span class="n">daemon</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 <span class="n">thread</span><span class="o">.</span><span class="n">start</span><span class="p">()</span>
-<span class="k">for</span> <span class="n">phase_name</span><span class="p">,</span> <span class="n">event</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&quot;parse&quot;</span><span class="p">,</span> <span class="n">parse_done</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;dataset&quot;</span><span class="p">,</span> <span class="n">dataset_done</span><span class="p">),</span> <span class="p">(</span><span class="s2">&quot;datatree&quot;</span><span class="p">,</span> <span class="n">datatree_done</span><span class="p">)]:</span>
+<span class="k">for</span> <span class="n">phase_name</span><span class="p">,</span> <span class="n">event</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"parse"</span><span class="p">,</span> <span class="n">parse_done</span><span class="p">),</span> <span class="p">(</span><span class="s2">"dataset"</span><span class="p">,</span> <span class="n">dataset_done</span><span class="p">),</span> <span class="p">(</span><span class="s2">"datatree"</span><span class="p">,</span> <span class="n">datatree_done</span><span class="p">)]:</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">event</span><span class="o">.</span><span class="n">wait</span><span class="p">(</span><span class="n">timeout</span><span class="o">=</span><span class="n">timeout_s</span><span class="p">):</span>
         <span class="n">result</span><span class="o">.</span><span class="n">timed_out</span> <span class="o">=</span> <span class="kc">True</span>
         <span class="n">result</span><span class="o">.</span><span class="n">timed_out_phase</span> <span class="o">=</span> <span class="n">phase_name</span>
@@ -2604,24 +3187,47 @@ report   → report.md + figures                        [Phase 5: cubability rol
 <p>On Phase 4 success, <code>cubability.extract_fingerprint(ds)</code> walks the resulting xarray <code>Dataset</code> metadata — no data values — and writes a JSON object with:</p>
 <ul>
 <li><code>dims: {name: size}</code></li>
-<li><code>data_vars: {name: {dtype, dims, chunks, fill_value, codecs}}</code> where <code>codecs</code> is derived from <code>var.encoding.{compressor, filters, codecs}</code> (type names only).</li>
-<li><code>coords: {name: {dtype, dims, shape, values_hash, min, max}}</code> — coord values are hashed (<code>sha256(arr.tobytes())</code>) and reduced to sorted-endpoints so inter-granule compatibility can be checked without paying the round-trip cost.</li>
+<li><code>data_vars: {name: {dtype, dims, chunks, fill_value, codecs, decode_attrs, storage_fill_value, codec_config, unwritten_chunks}}</code>. <code>codec_config</code> is a digest of the codec chain with its parameters; <code>unwritten_chunks</code> is true when the chunk manifest has chunks with no reference. <code>descriptive_attrs</code> (also on coords) holds <code>long_name</code>, <code>standard_name</code> and the valid range; it is never compared, only kept as evidence for reviewing a units difference. A variable VirtualiZarr leaves virtual is backed by a <code>ManifestArray</code>: its <code>chunks</code>, <code>codecs</code> (type names only) and <code>storage_fill_value</code> come from the array's Zarr metadata. For other variables <code>chunks</code> and <code>codecs</code> come from <code>var.encoding</code>.</li>
+<li><code>coords: {name: {dtype, dims, shape, values_hash, min, max, decode_attrs}}</code> — coord values are hashed (<code>sha256(arr.tobytes())</code>) and reduced to sorted-endpoints so inter-granule compatibility can be checked without paying the round-trip cost.</li>
+<li><code>decode_attrs</code> holds the attributes a CF decoder reads (<code>units</code>, <code>calendar</code>, <code>scale_factor</code>, <code>add_offset</code>, <code>_FillValue</code>, <code>missing_value</code>) as strings. They are read from <code>var.attrs</code> and <code>var.encoding</code>, because a virtual variable still has them in <code>attrs</code> while a loaded, decoded one has had them moved to <code>encoding</code>.</li>
 </ul>
-<p>Reviewers should weigh in on whether this is a faithful enough summary for the cubability decisions that depend on it. In particular: chunk shape from <code>var.chunks[0]</code> per dim assumes uniform chunking; <code>codecs</code> by type name loses parameterization.</p>
+<p><code>decode_attrs</code> and <code>storage_fill_value</code> are absent from fingerprints recorded before they were captured; the comparison then claims no attribute difference for that collection.</p>
+<p>Reviewers should weigh in on whether this is a faithful enough summary for the cubability decisions that depend on it. In particular: chunk shape per dim assumes uniform chunking; <code>codecs</code> by type name loses parameterization.</p>
 <h3 id="whats-not-exercised">What's not exercised<a class="headerlink" href="#whats-not-exercised" title="Permanent link">&para;</a></h3>
 <ul>
-<li><code>.compute()</code> / data reads — only metadata-level opens.</li>
+<li><code>.compute()</code> / data reads — only metadata-level opens, unless <code>attempt --read-check</code> is used (see below).</li>
 <li>Writing (e.g. to Icechunk). The survey stops at an in-memory virtual dataset.</li>
 <li>Concat across granules. Cubability is a <em>feasibility check</em>, not an actual combine — no <code>xr.concat</code> is ever run.</li>
 </ul>
+<h4 id="read-validation-gap">Read-validation gap<a class="headerlink" href="#read-validation-gap" title="Permanent link">&para;</a></h4>
+<p>Phase 4a/4b record <code>dataset_success = True</code> once <code>ManifestStore.to_virtual_dataset(...)</code> returns an <code>xarray.Dataset</code> — no chunks are fetched through the manifest. Cubability (Phase 5) calls <code>.values</code> on coordinate variables only; data variables are never read.</p>
+<p>Failure modes this leaves uncaught:</p>
+<ul>
+<li>Manifest builds with chunk records pointing at wrong byte offsets or lengths — reads return garbage with no construction-time error.</li>
+<li>Manifest carries wrong codec metadata (e.g. mistaken filter pipeline, wrong endianness) — chunks decode to wrong values.</li>
+<li>Fill-value, scale-factor, or add-offset misinterpretation between the parser and the source file's encoding.</li>
+</ul>
+<p>Reads through the virtual store are tested elsewhere — VirtualiZarr's own per-format test suite — so this survey trusts construction success as a proxy for readability. That trust is the right tradeoff while the survey's job is breadth (parser coverage across NASA), not re-litigating per-format correctness. It becomes the wrong tradeoff if the survey's outputs are cited as "VirtualiZarr supports N% of NASA collections" without qualification.</p>
+<p><strong>Implemented: <code>attempt --read-check</code>.</strong> With <code>--access external</code>, where the granule is already on disk, each granule that parses is read back through its <code>ManifestStore</code> and every variable is compared, undecoded, with the same variable read from the cached file with h5py (<code>pipeline/_readcheck.py</code>). Text variables and variables over 512 MB decoded are skipped. The outcome goes into <code>read_*</code> columns of the per-granule Parquet log and a "Read validation" section of the report. It covers HDF5 and netCDF-4, runs after the timeout-guarded phases, and never fails an attempt: a check that cannot run is recorded as such. Not covered: other formats, <code>--access direct</code>, and values after CF decoding.</p>
+<p>The two avenues as originally designed, in increasing thoroughness and cost (the implementation is avenue 2 with h5py in place of xarray on the source side, which avoids a curated ignore list for backend attribute drift):</p>
+<ol>
+<li><strong>Slice-and-compare per granule.</strong> Pick one numeric data variable, read its first chunk through the virtual dataset, and read the same slice directly from the source file (h5py for HDF5/NetCDF4, format-specific readers elsewhere). Compare with <code>numpy.array_equal</code> / <code>numpy.allclose</code>. Cost: roughly one extra chunk fetch per attempt. Catches: wrong-bytes, wrong-codec, wrong-fill in chunk #0. Misses: failures that only manifest in later chunks or in non-sampled variables.</li>
+<li><strong>Cache + full xarray-native compare.</strong> With <code>--access external</code> (where the granule is already cached locally), open the cached file with <code>xr.open_dataset(...)</code> (or rioxarray / astropy where needed) using matched decode kwargs (<code>decode_cf=False, mask_and_scale=False</code>) and compare against the virtual dataset with <code>xr.testing.assert_allclose(..., equal_nan=True)</code>. Cost: full file load on both sides per attempt; potentially 10–100× slower. Catches: structural drift, wrong-bytes anywhere, missing variables, dtype/dim mismatches. Risk: false positives from attribute drift between backends — a curated ignore list is needed.</li>
+</ol>
+<p>Recommendation when this work is picked up: start with avenue 2 gated on <code>--access external</code> (cache present), record outcomes in new <code>read_*</code> columns on the per-granule Parquet log, and surface the result as a fourth funnel line in the report. Avenue 1 is a fallback only if avenue 2's runtime proves untenable.</p>
 <h2 id="access-modes">Access modes<a class="headerlink" href="#access-modes" title="Permanent link">&para;</a></h2>
 <p>Two modes are supported end-to-end. <code>--access</code> plumbs through <code>sample</code> (which URL to store) and <code>attempt</code> (which store type to build). The rest of the pipeline is mode-agnostic because the registry keys on <code>scheme://netloc</code>.</p>
 <h3 id="direct-default"><code>direct</code> (default)<a class="headerlink" href="#direct-default" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Granule URLs are S3 (<code>s3://bucket/key</code>), from <code>DataGranule.data_links(access="direct")</code>.</li>
 <li>Requires AWS compute in <code>us-west-2</code> (NASA S3 direct access is region-locked).</li>
-<li>Store: <code>obstore.store.S3Store</code>, one per <code>(provider, bucket)</code> pair.</li>
-<li>Credentials are minted per provider via <code>earthaccess.get_s3_credentials(provider=...)</code> and cached with a 50-minute TTL (EDL expires them at 60 minutes). On TTL expiry, all cached stores for the provider are invalidated before a new credential is minted.</li>
+<li>Store: <code>obstore.store.S3Store</code>, one per credentials endpoint and bucket.</li>
+<li>Earthdata Login and temporary S3 credentials are handled by <a href="https://github.com/earthaccess-dev/earthaccess-auth"><code>earthaccess-auth</code></a>. Each store is given a credential provider, not credentials: obstore calls it again when they expire, and the package's manager caches them per endpoint and re-fetches shortly before expiry. The survey keeps no TTL logic of its own.</li>
+<li>What the survey decides is <em>which</em> endpoint issues credentials for a bucket. That is a property of the bucket, not of the CMR provider: POCLOUD's 50 SWOT collections, ASF's Sentinel-1 and NISAR collections and some OB_CLOUD collections sit behind endpoints other than their provider's default, and credentials from the default are refused there with a 403. <code>DAACStoreCache.resolve_endpoint</code> takes the endpoint, in order, from the collection's own CMR record (<code>DirectDistributionInformation.S3CredentialsAPIEndpoint</code>, which <code>discover</code> keeps on the collection row), from <code>earthaccess-auth</code>'s registry of known buckets, and from the provider's default.</li>
+<li>Credentials are requested once when a store is first asked for, so a refusal (credentials not issued, a EULA not accepted) is recorded as <code>AUTH_UNAVAILABLE</code> and not as an opaque error from inside a parser.</li>
+<li>The script <code>investigate</code> generates builds its S3 store through the same <code>DAACStoreCache</code>, so it asks the same endpoint the survey did.</li>
+<li><code>earthaccess</code> is still used for CMR searches (<code>discover</code>, <code>sample</code>).</li>
+<li><strong>Archive check:</strong> before each read, a HEAD request asks whether the object is in one of S3 Intelligent-Tiering's two opt-in archive tiers. Such an object cannot be read until it is restored, so it is recorded as <code>ARCHIVED</code> (not assessed) and is not read. A HEAD request does not count as access and does not move the object to a dearer tier; a read does, which is a cost to the data provider (see <a href="../cost/#storage-tiers">What a survey run costs</a>). The check is best-effort: if it fails, the read goes ahead.</li>
 <li><strong>Forbidden abort:</strong> if five consecutive attempts in direct mode classify as <code>Bucket.FORBIDDEN</code> (403 / AccessDenied), the run aborts with a message suggesting <code>--access external</code> and reminding the user that sampled URLs differ between modes and must be regenerated. This catches the common "running outside us-west-2" footgun fast.</li>
 </ul>
 <h3 id="external"><code>external</code><a class="headerlink" href="#external" title="Permanent link">&para;</a></h3>
@@ -2634,57 +3240,37 @@ report   → report.md + figures                        [Phase 5: cubability rol
 </ul>
 <p>Both stores raise <code>AuthUnavailable</code> on missing credentials / tokens; the caller records the failure as a per-granule <code>AuthUnavailable</code> result rather than aborting.</p>
 <h2 id="local-granule-cache">Local granule cache<a class="headerlink" href="#local-granule-cache" title="Permanent link">&para;</a></h2>
-<p>Re-running <code>attempt</code> after a VirtualiZarr bump, a taxonomy refinement, or a new override means re-fetching bytes for every sampled granule. The same applies to <code>repro</code> iteration on a single granule's parser kwargs and to <code>pilot --sample N</code> while developing taxonomy rules. Most failures the survey records are properties of the granule (parser bug, malformed file, unsupported codec) rather than the network path, so caching fetched bytes between iterations does not mask the signal.</p>
-<p>A new module <code>cache.py</code> provides <code>DiskCachingReadableStore</code>, an <code>obspec</code> wrapper that persists fetched bytes to <code>&lt;cache_dir&gt;/&lt;scheme&gt;/&lt;host&gt;/&lt;sha256(scheme://host/path)&gt;</code>. <code>auth.StoreCache.get_store</code> wraps every constructed store in it when caching is enabled, so <code>_build_registry</code> and the rest of the pipeline are unchanged. Three CLI flags on <code>attempt</code>, <code>pilot</code>, and generated repro scripts:</p>
+<p>Outside AWS the survey downloads each granule whole, once, and parses the local copy. The alternative, letting the parser fetch only the metadata it needs over HTTPS, is slower: every small request pays an Earthdata Login redirect (about 80 s per 35 MB SWOT granule with VirtualiZarr's default block reader against about 12 s for a whole-file fetch, as measured by a hand-built SWOT cube). Fetching the file in parallel ranges was no faster here than <code>prefetch</code>'s single stream (7 s against 8 to 13 s for a 34 MB granule, 21 s against 16 s for 84 MB, one workstation), so <code>prefetch</code> keeps the simpler single request.</p>
+<p>Re-running <code>attempt</code> after a VirtualiZarr bump, a taxonomy refinement, or a new override means re-fetching bytes for every sampled granule. The same applies to <code>investigate</code> iteration on a single granule's parser kwargs. Most failures the survey records are properties of the granule (parser bug, malformed file, unsupported codec) rather than the network path, so reading from a local cache between iterations does not mask the signal.</p>
+<p>The cache regime is split between writer and reader by access mode:</p>
 <ul>
-<li><code>--cache / --no-cache</code> — default off. The cache silently consumes disk; opt-in.</li>
-<li><code>--cache-dir PATH</code> — default <code>~/.cache/nasa-virtual-zarr-survey/</code>. Honors <code>NASA_VZ_SURVEY_CACHE_DIR</code>.</li>
-<li><code>--cache-max-size SIZE</code> — default <code>50GB</code>, accepts human-readable strings (<code>50GB</code>, <code>2.5TB</code>).</li>
+<li><code>prefetch</code> is the <strong>only</strong> writer of the on-disk cache. HTTPS-only — it walks <code>state.collections</code> in <code>popularity_rank</code> order and downloads each sampled granule's <code>https_url</code>. Cache dir defaults to <code>~/.cache/virtual-zarr-coverage/</code>, override via <code>VZC_CACHE_DIR</code>.</li>
+<li><code>attempt --access external</code> is <strong>cache-only</strong>: it reads from the cache and fails fast on miss. The operator runs <code>prefetch</code> first; missing granules don't fall through to a network fetch.</li>
+<li><code>attempt --access direct</code> skips the cache entirely. In-region S3 reads are fast and free, so caching adds no value.</li>
 </ul>
+<p><code>pipeline/_stores.py</code> exposes <code>download_url_to_cache</code> (used by <code>prefetch</code>) and <code>cache_layout_path</code> (used by <code>attempt --access external</code>). Files are persisted to <code>&lt;cache_dir&gt;/&lt;scheme&gt;/&lt;host&gt;/&lt;sha256(url)&gt;</code>.</p>
 <h3 id="cache-key">Cache key<a class="headerlink" href="#cache-key" title="Permanent link">&para;</a></h3>
-<p><code>sha256(scheme://host/path)</code>. Stable for the survey's purposes: granule URLs do not change for a given concept ID across runs. <code>direct</code> and <code>external</code> access modes produce different URLs for the same logical granule and so end up with different cache entries — correct, since DAAC HTTPS gateways often redirect to presigned S3 and the bytes returned can differ.</p>
-<h3 id="data-flow">Data flow<a class="headerlink" href="#data-flow" title="Permanent link">&para;</a></h3>
-<p>A read through a wrapped store:</p>
-<ol>
-<li>Caller asks <code>wrapped.get(path)</code> or <code>wrapped.get_range(path, start, end)</code>.</li>
-<li>Compute <code>local_path = cache_dir / scheme / host / sha256(scheme://host/path)</code>.</li>
-<li><strong>Cache hit</strong> (file exists): serve from the local file, no network.</li>
-<li><strong>Cache miss</strong>:</li>
-<li><code>head(path)</code> against the underlying store to learn the object size.</li>
-<li>If <code>current_size + object_size &lt;= max_bytes</code>: fetch the full object via <code>store.get(path)</code>, write atomically (<code>*.tmp</code> + <code>os.replace</code>), update the in-memory size counter under a <code>threading.Lock</code>, then serve the read from disk.</li>
-<li>If the cap would be exceeded: log a warning once per process, fall through to the underlying store without caching. Survey continues.</li>
-</ol>
-<p>The <code>head</code>-before-fetch costs one extra round trip per cache miss but is the only way to honor the cap without speculatively writing then deleting. On <code>DiskCachingReadableStore</code> init, the cache dir is walked once to compute current size from disk — authoritative, slightly slow on a 50 GB cache, runs once per process.</p>
-<h3 id="cap-warning">Cap warning<a class="headerlink" href="#cap-warning" title="Permanent link">&para;</a></h3>
-<p>Printed once per process to stderr when the cap is first exceeded:</p>
-<div class="highlight"><pre><span></span><code>[cache] cache size 49.8 GB exceeds cap 50.0 GB;
-        further granules will not be cached.
-        clear the cache with `rm -rf &lt;cache_dir&gt;`
-        or pass --cache-max-size to raise the cap.
-</code></pre></div>
-<p><code>&lt;cache_dir&gt;</code> is interpolated from the actual <code>--cache-dir</code> so the message is copy-pasteable.</p>
+<p><code>sha256(url)</code> against the granule's <code>https_url</code>. Stable for the survey's purposes: granule URLs don't change for a given concept ID across runs.</p>
+<h3 id="cap">Cap<a class="headerlink" href="#cap" title="Permanent link">&para;</a></h3>
+<p><code>--cache-max-size SIZE</code> on <code>prefetch</code> (default <code>50GB</code>). The cap is enforced at <strong>collection boundaries</strong>: the collection that pushes total cache size past the cap finishes writing all its granules before prefetch stops. No mid-collection truncation; no eviction.</p>
 <h3 id="failure-modes">Failure modes<a class="headerlink" href="#failure-modes" title="Permanent link">&para;</a></h3>
 <ul>
-<li><strong>Cache dir not writable</strong> (read-only FS, permission error on first write): log once, fall through to direct fetches. Survey still completes, uncached.</li>
-<li><strong>Disk full mid-write</strong>: catch <code>OSError</code>, delete the partial <code>*.tmp</code>, log warning, fall through.</li>
-<li><strong>Underlying store error during a cache-miss fetch</strong>: propagated unchanged. The wrapper is transparent — no negative caching.</li>
-<li><strong>Concurrent writers</strong> across worktrees: atomic <code>*.tmp</code> + <code>os.replace</code> ensures readers always see a complete file or none. The in-process <code>Lock</code> covers size accounting only.</li>
+<li><strong>Cache dir not writable</strong> (read-only FS, permission error on first write): prefetch logs once and exits with an error.</li>
+<li><strong>Disk full mid-write</strong>: catch <code>OSError</code>, delete the partial <code>*.tmp</code>, log warning, move on to the next granule.</li>
+<li><strong>Per-granule fetch failure</strong>: logged with the error type and message; siblings in the same collection are still attempted.</li>
 <li><strong>Stale <code>.tmp</code></strong> from a crashed prior run: ignored on read, overwritten on next write.</li>
 </ul>
 <h3 id="caveats">Caveats<a class="headerlink" href="#caveats" title="Permanent link">&para;</a></h3>
 <ul>
-<li><em>First-fetch timeout interaction.</em> With <code>--cache</code> on, the first read of a granule downloads the full file even when the parser only needs a few MB. That fetch happens inside the parse phase under <code>--timeout</code> (default 60 s), so granules whose full size is hundreds of MB on a slow link can newly time out. Mitigation: raise <code>--timeout</code> for the first cached run; subsequent runs serve from disk.</li>
-<li><em>First-run wall time.</em> The first cached run downloads more bytes than an uncached run; the break-even is iteration two.</li>
-<li><em>Sequential safety only.</em> Atomic rename + in-process lock is sufficient for single-process runs and occasional worktree overlap, not a future ProcessPool.</li>
+<li><em>Sequential safety only.</em> Atomic rename plus in-process accounting is sufficient for single-process runs and occasional worktree overlap, not a future ProcessPool.</li>
+<li><em>attempt --access external is cache-only.</em> If you forget to run <code>prefetch</code> before <code>attempt</code>, every granule fails fast with a cache-miss error. Re-run <code>prefetch</code> (or the failing collection alone with <code>prefetch --collection</code>) and retry.</li>
 </ul>
 <h3 id="non-goals">Non-goals<a class="headerlink" href="#non-goals" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Range-level caching. v1 is whole-granule; if a parser only reads 5 MB of a 1 GB HDF5 file, v1 still downloads the full GB on first miss. Range-level caching can come later if profiling shows giant files dominate.</li>
+<li>Range-level caching. Whole-granule only; a parser that reads 5 MB of a 1 GB file still pulls the full GB into the cache.</li>
 <li>Negative caching. Failed responses (403, 404, timeouts) are never written.</li>
-<li>Auto-eviction. Append-only; the operator clears the cache when the cap warning fires.</li>
-<li>Cross-process locking. Atomic writes are sufficient for the workloads we care about.</li>
+<li>Auto-eviction. Append-only; the operator clears the cache when it grows too large.</li>
 <li>Caching at non-granule layers (CMR JSON responses, EDL credentials). Cheap relative to granule fetches and out of scope.</li>
-<li>Built-in <code>cache info</code> / <code>cache clear</code> subcommands. <code>du -sh</code> and <code>rm -rf</code> against <code>&lt;cache_dir&gt;</code> suffice.</li>
 </ul>
 <h2 id="per-collection-overrides">Per-collection overrides<a class="headerlink" href="#per-collection-overrides" title="Permanent link">&para;</a></h2>
 <p><code>attempt.py</code> constructs every parser with default arguments and calls <code>manifest_store.to_virtual_dataset()</code> and <code>to_virtual_datatree()</code> with no kwargs. Many CMR collections that fail under that naive call shape would parse cleanly with the right kwargs — <code>group=</code> for an HDF5 file whose science variables live under a sub-group, <code>drop_variables=</code> to skip a single variable with a compound dtype, or <code>skip_dataset = true</code> for a collection whose dimension structure cannot be flattened. Without an override layer, the survey re-records the same failure on every run and the institutional knowledge ("collection C123 needs <code>group='science'</code>") lives only in operator memory.</p>
@@ -2692,21 +3278,21 @@ report   → report.md + figures                        [Phase 5: cubability rol
 <h3 id="configuration-file">Configuration file<a class="headerlink" href="#configuration-file" title="Permanent link">&para;</a></h3>
 <p><code>config/collection_overrides.toml</code>, checked in. Each top-level table is keyed by CMR collection concept ID:</p>
 <div class="highlight"><pre><span></span><code><span class="k">[C1996881146-POCLOUD]</span>
-<span class="n">parser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">group</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">&quot;science&quot;</span><span class="p">,</span><span class="w"> </span><span class="n">drop_variables</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;status_flag&quot;</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<span class="n">parser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">group</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"science"</span><span class="p">,</span><span class="w"> </span><span class="n">drop_variables</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"status_flag"</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
 <span class="n">dataset</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">loadable_variables</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">}</span>
-<span class="n">notes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;Top-level group has no array vars; descend to /science.&quot;</span>
+<span class="n">notes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Top-level group has no array vars; descend to /science."</span>
 
 <span class="k">[C2208418228-POCLOUD]</span>
 <span class="n">skip_dataset</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-<span class="n">notes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;to_virtual_dataset raises ConflictingDimSizes; datatree path works.&quot;</span>
+<span class="n">notes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"to_virtual_dataset raises ConflictingDimSizes; datatree path works."</span>
 
 <span class="k">[C2746966926-LPCLOUD]</span>
 <span class="n">skip_dataset</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
 <span class="n">skip_datatree</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
-<span class="n">notes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;Tracked: https://github.com/zarr-developers/VirtualiZarr/issues/1234&quot;</span>
+<span class="n">notes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Tracked: https://github.com/zarr-developers/VirtualiZarr/issues/1234"</span>
 </code></pre></div>
 <h3 id="validation-rules-at-load-time">Validation rules at load time<a class="headerlink" href="#validation-rules-at-load-time" title="Permanent link">&para;</a></h3>
-<p>Loaded eagerly at the top of <code>run_attempt</code>, so a malformed entry fails the run before any granule is touched.</p>
+<p>Loaded eagerly at the top of <code>attempt</code>, so a malformed entry fails the run before any granule is touched.</p>
 <ol>
 <li>Top-level keys match <code>^C\d+-[A-Z]+$</code>.</li>
 <li>Per-collection sub-keys limited to: <code>parser</code>, <code>dataset</code>, <code>datatree</code>, <code>skip_dataset</code>, <code>skip_datatree</code>, <code>notes</code>. Anything else rejected.</li>
@@ -2716,7 +3302,7 @@ report   → report.md + figures                        [Phase 5: cubability rol
 <li><code>skip_dataset = true</code> combined with <code>dataset = {...}</code> is an error (contradictory). Same for datatree.</li>
 <li><code>notes</code> is required on any non-empty entry — a one-line rationale for review.</li>
 </ol>
-<p><code>nasa-virtual-zarr-survey validate-overrides</code> runs the rules standalone and prints <code>OK</code> or the first error with a useful pointer.</p>
+<p>Validation runs at the start of every <code>attempt</code>; pass <code>--skip-override-validation</code> to defer it to per-attempt runtime instead.</p>
 <h3 id="module-layout">Module layout<a class="headerlink" href="#module-layout" title="Permanent link">&para;</a></h3>
 <p><code>overrides.py</code> is the only new code surface for the mechanism:</p>
 <ul>
@@ -2724,7 +3310,7 @@ report   → report.md + figures                        [Phase 5: cubability rol
 <li><code>registry.for_collection(concept_id) -&gt; CollectionOverride</code> returns an immutable record carrying <code>parser_kwargs</code>, <code>dataset_kwargs</code>, <code>datatree_kwargs</code>, <code>skip_dataset</code>, <code>skip_datatree</code>. A miss returns the empty default.</li>
 <li><code>apply_to_parser(parser_cls, kwargs)</code>, <code>apply_to_dataset_call(manifest_store, kwargs)</code>, <code>apply_to_datatree_call(manifest_store, kwargs)</code> are used by both <code>attempt_one</code> and the repro renderer so application logic lives in one place.</li>
 </ul>
-<p><code>attempt_one</code> accepts <code>override: CollectionOverride | None = None</code> (defaulting to no-op); <code>run_attempt</code> loads the registry once at startup and passes the matching override into each call. The worker thread and timeout logic are untouched.</p>
+<p><code>attempt_one</code> accepts <code>override: CollectionOverride | None = None</code> (defaulting to no-op); <code>attempt</code> loads the registry once at startup and passes the matching override into each call. The worker thread and timeout logic are untouched.</p>
 <h3 id="effect-on-results">Effect on results<a class="headerlink" href="#effect-on-results" title="Permanent link">&para;</a></h3>
 <p><code>AttemptResult</code> and the Parquet schema gain a single new column, <code>override_applied: bool</code>, true when any kwarg or skip flag was used. The report distinguishes "succeeded naively" from "succeeded with an override" — different signals to a downstream reader. Override kwargs themselves are <em>not</em> serialized into Parquet; the TOML file plus the git SHA at run time are the canonical record.</p>
 <h3 id="non-goals_1">Non-goals<a class="headerlink" href="#non-goals_1" title="Permanent link">&para;</a></h3>
@@ -2733,9 +3319,58 @@ report   → report.md + figures                        [Phase 5: cubability rol
 <li>A CLI to edit the override file. TOML is short and structured; a CLI for "set a key in a TOML file" is friction.</li>
 <li>Backporting overrides to existing failed result rows. A re-run after editing the file is the supported workflow.</li>
 </ul>
-<h2 id="repro-and-structural-inspection">Repro and structural inspection<a class="headerlink" href="#repro-and-structural-inspection" title="Permanent link">&para;</a></h2>
-<p><code>repro.py</code> generates a self-contained Python script per failing granule that reproduces the failing operation against the same URL, parser, and kwargs the survey used. The renderer reads <code>collection_overrides.toml</code> and bakes any existing overrides into the script, so the repro mirrors current attempt behavior; <code>--no-overrides</code> forces the script to mirror an unconfigured run, useful when first investigating a regression.</p>
-<p>When run, the generated script first dumps the file's structure <em>before</em> attempting the failing operation. This turns each repro into a datasheet for the granule and is the largest investment in debuggability the design makes. The new module <code>inspect.py</code> dispatches per <code>FormatFamily</code>:</p>
+<h2 id="investigate-script-generation">Investigate (script generation)<a class="headerlink" href="#investigate-script-generation" title="Permanent link">&para;</a></h2>
+<p><code>investigate &lt;CONCEPT_ID&gt;</code> emits a runnable Python script for one CMR collection or granule. It replaces the earlier <code>repro</code> (survey-path reproduction) and <code>probe</code> (native exploration) commands with a single tool gated by <code>--mode</code>. Pipe the output to <code>uv run python -</code> to execute now, or <code>--out PATH</code> to write a file for later iteration.</p>
+<h3 id="two-modes">Two modes<a class="headerlink" href="#two-modes" title="Permanent link">&para;</a></h3>
+<ul>
+<li>
+<p><strong><code>--mode virtual</code></strong> (default). Emits a script that imports <code>attempt_one</code> from the survey package and calls it with the resolved URL + format family. The reader steps through the survey's own VirtualiZarr code path (parser → manifest_store → <code>to_virtual_dataset</code> / <code>to_virtual_datatree</code>) for stepping through a parser- or xarray-level failure with the same overrides the survey runs under. Matching entries from <code>config/collection_overrides.toml</code> are baked into the script automatically.</p>
+</li>
+<li>
+<p><strong><code>--mode native</code></strong>. Emits an exploration script using the format-appropriate library (<code>h5py</code> for HDF5/NetCDF4, <code>netCDF4</code> for NetCDF3, <code>astropy</code> for FITS, <code>zarr</code> for Zarr, <code>tifffile</code> for GeoTIFF). Useful for format triage independent of any virtualization, or when investigating a collection skipped at discover time (<code>skip_reason='format_unknown'</code>).</p>
+</li>
+</ul>
+<h3 id="target-resolution">Target resolution<a class="headerlink" href="#target-resolution" title="Permanent link">&para;</a></h3>
+<p><code>investigate</code> prefers the local <code>output/state.json</code> and falls back to one or two CMR calls only when the concept ID is absent:</p>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Local state</th>
+<th>CMR calls at gen time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>G456</code></td>
+<td>granule in state</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>G456</code></td>
+<td>granule not in state</td>
+<td>1 (<code>search_data</code>)</td>
+</tr>
+<tr>
+<td><code>C123</code></td>
+<td>collection + granules in state</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>C123</code></td>
+<td>collection in state, no granules</td>
+<td>1 (<code>search_data</code>)</td>
+</tr>
+<tr>
+<td><code>C123</code></td>
+<td>collection not in state</td>
+<td>2 (<code>search_datasets</code> + <code>search_data</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><code>investigate</code> is per-target — each invocation inspects exactly one granule. To look at more, re-run with another concept ID. The lookup logic is shared between modes (see <code>pipeline/_probe.py</code>).</p>
+<h3 id="_inspectpy-runtime-per-format-structural-dispatch"><code>_inspect.py</code> — runtime per-format structural dispatch<a class="headerlink" href="#_inspectpy-runtime-per-format-structural-dispatch" title="Permanent link">&para;</a></h3>
+<p>Native-mode scripts call <code>pipeline._inspect.inspect_url</code>, which dispatches per <code>FormatFamily</code>:</p>
 <ul>
 <li><strong>HDF5 / NetCDF4</strong> — <code>h5py</code> walk: per group, list datasets with <code>shape</code>, <code>dtype</code>, <code>chunks</code>, <code>compression</code>, <code>compression_opts</code>, attached dim scales, fillvalue, top 10 attrs.</li>
 <li><strong>Zarr</strong> — open via <code>zarr-python</code>, dump <code>zarr.json</code> hierarchy: arrays with shape/dtype/chunks/codecs and group attrs.</li>
@@ -2745,20 +3380,15 @@ report   → report.md + figures                        [Phase 5: cubability rol
 <li><strong>FITS</strong> — <code>astropy.io.fits.info()</code> plus per-HDU header extract.</li>
 </ul>
 <p>Two principles: the inspector reads through the same <code>obstore</code> <code>S3Store</code> / <code>HTTPStore</code> the parser uses (no separate auth path), and output is human-readable text <em>and</em> machine-parseable — a JSON blob block at the end of stdout, fenced with <code>&lt;&lt;&lt;INSPECT_JSON_BEGIN&gt;&gt;&gt;</code> ... <code>&lt;&lt;&lt;INSPECT_JSON_END&gt;&gt;&gt;</code> sentinels for downstream tooling.</p>
-<p>Generated repro scripts accept a small <code>argparse</code> interface:</p>
-<div class="highlight"><pre><span></span><code>uv run python repro_G456.py             # default: inspect, then attempt
-uv run python repro_G456.py --inspect   # structure dump only
-uv run python repro_G456.py --attempt   # virtualization only
-</code></pre></div>
-<p><code>--inspect</code> is useful when virtualization hangs, times out, or 403s. <code>--attempt</code> is useful when iterating quickly on kwargs after reading the structure once.</p>
+<h3 id="shared-script-template">Shared script template<a class="headerlink" href="#shared-script-template" title="Permanent link">&para;</a></h3>
+<p>Both modes compose their output from <code>pipeline/_scripts.py</code>, which exposes pure string-snippet emitters: <code>render_cache_argparse</code>, <code>render_earthaccess_login</code>, <code>render_store</code> / <code>render_login_and_store</code>, <code>render_cache_wiring</code>, <code>render_inspect_block</code>.</p>
 <h3 id="the-debug-loop">The debug loop<a class="headerlink" href="#the-debug-loop" title="Permanent link">&para;</a></h3>
 <ol>
 <li>Naive <code>attempt</code> records <code>C123-DAAC</code> failing with e.g. <code>CONFLICTING_DIM_SIZES</code>, <code>override_applied = false</code>.</li>
-<li><code>nasa-virtual-zarr-survey repro C123-DAAC</code> emits <code>repro_G456.py</code> with current overrides baked in (or <code>--no-overrides</code>).</li>
-<li>Run the script. Structure dump prints, then the failing operation. Edit kwargs in the script until something works, or conclude it is an upstream bug.</li>
-<li>Hand-edit <code>config/collection_overrides.toml</code>; add a section for <code>C123-DAAC</code> with <code>notes</code> linking to the repro filename or upstream issue.</li>
-<li><code>validate-overrides</code> to confirm.</li>
-<li>Re-run scoped: <code>attempt --collection C123-DAAC</code> (the per-collection equivalent of <code>--daac</code>). Existing <code>_pending_granules</code> logic skips already-attempted granules, so a re-attempt requires removing that collection's rows from the Parquet log first — the manual operation is <code>find output/results/ -name '*.parquet' -delete</code> for a small survey.</li>
+<li><code>vzc investigate C123-DAAC | uv run python -</code> runs the survey path against the failing granule. Edit kwargs in the script until something works, or conclude it is an upstream bug.</li>
+<li>Hand-edit <code>config/collection_overrides.toml</code>; add a section for <code>C123-DAAC</code> with <code>notes</code> linking to the issue or repro filename.</li>
+<li>Re-run <code>attempt</code>. Override validation runs at startup, so a malformed entry fails fast.</li>
+<li>Existing pending-granule logic skips already-attempted granules, so a re-attempt requires removing that collection's rows from the Parquet log first — the manual operation is <code>find output/results/ -name '*.parquet' -delete</code> for a small survey, or surgically removing the affected rows from a single shard with pyarrow.</li>
 <li>Full re-run records <code>override_applied = true</code>.</li>
 </ol>
 <h3 id="bucket-triage">Bucket triage<a class="headerlink" href="#bucket-triage" title="Permanent link">&para;</a></h3>
@@ -2818,36 +3448,52 @@ uv run python repro_G456.py --attempt   # virtualization only
 </tbody>
 </table>
 <h2 id="data-model">Data model<a class="headerlink" href="#data-model" title="Permanent link">&para;</a></h2>
-<h3 id="duckdb-outputsurveyduckdb">DuckDB (<code>output/survey.duckdb</code>)<a class="headerlink" href="#duckdb-outputsurveyduckdb" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">collections</span><span class="w"> </span><span class="p">(</span>
-<span class="w">  </span><span class="n">concept_id</span><span class="w">       </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
-<span class="w">  </span><span class="n">short_name</span><span class="w">       </span><span class="nb">TEXT</span><span class="p">,</span>
-<span class="w">  </span><span class="k">version</span><span class="w">          </span><span class="nb">TEXT</span><span class="p">,</span>
-<span class="w">  </span><span class="n">daac</span><span class="w">             </span><span class="nb">TEXT</span><span class="p">,</span>
-<span class="w">  </span><span class="n">provider</span><span class="w">         </span><span class="nb">TEXT</span><span class="p">,</span>
-<span class="w">  </span><span class="n">format_family</span><span class="w">    </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">      </span><span class="c1">-- one of FormatFamily, NULL if unknown / non-array</span>
-<span class="w">  </span><span class="n">format_declared</span><span class="w">  </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">      </span><span class="c1">-- raw CMR-declared string, for debugging</span>
-<span class="w">  </span><span class="n">num_granules</span><span class="w">     </span><span class="nb">BIGINT</span><span class="p">,</span>
-<span class="w">  </span><span class="n">time_start</span><span class="w">       </span><span class="k">TIMESTAMP</span><span class="p">,</span>
-<span class="w">  </span><span class="n">time_end</span><span class="w">         </span><span class="k">TIMESTAMP</span><span class="p">,</span>
-<span class="w">  </span><span class="n">processing_level</span><span class="w"> </span><span class="nb">TEXT</span><span class="p">,</span>
-<span class="w">  </span><span class="n">skip_reason</span><span class="w">      </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">      </span><span class="c1">-- NULL | &#39;non_array_format&#39; | &#39;format_unknown&#39;</span>
-<span class="w">  </span><span class="n">discovered_at</span><span class="w">    </span><span class="k">TIMESTAMP</span>
-<span class="p">);</span>
+<h3 id="state-outputstatejson">State (<code>output/state.json</code>)<a class="headerlink" href="#state-outputstatejson" title="Permanent link">&para;</a></h3>
+<p>A single JSON document with three flat lists, defined in <code>vzc.state</code> as dataclasses:</p>
+<div class="highlight"><pre><span></span><code><span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">CollectionRow</span><span class="p">:</span>
+    <span class="n">concept_id</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">short_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">version</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">daac</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">provider</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">format_family</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>      <span class="c1"># one of FormatFamily, None if unknown / non-array</span>
+    <span class="n">format_declared</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>    <span class="c1"># raw CMR-declared string, for debugging</span>
+    <span class="n">num_granules</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">time_start</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>         <span class="c1"># ISO datetime</span>
+    <span class="n">time_end</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">processing_level</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">skip_reason</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>        <span class="c1"># None | 'non_array_format' | 'format_unknown'</span>
+    <span class="n">has_cloud_opendap</span><span class="p">:</span> <span class="nb">bool</span>        <span class="c1"># UMM-S association with cloud Hyrax (DMR++ usable)</span>
+    <span class="n">popularity_rank</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">usage_score</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">discovered_at</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">umm_json</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span>          <span class="c1"># full top-level CMR response: {meta, umm}</span>
 
-<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">granules</span><span class="w"> </span><span class="p">(</span>
-<span class="w">  </span><span class="n">collection_concept_id</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-<span class="w">  </span><span class="n">granule_concept_id</span><span class="w">    </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-<span class="w">  </span><span class="n">data_url</span><span class="w">              </span><span class="nb">TEXT</span><span class="p">,</span>
-<span class="w">  </span><span class="n">temporal_bin</span><span class="w">          </span><span class="nb">INTEGER</span><span class="p">,</span>
-<span class="w">  </span><span class="n">size_bytes</span><span class="w">            </span><span class="nb">BIGINT</span><span class="p">,</span>
-<span class="w">  </span><span class="n">sampled_at</span><span class="w">            </span><span class="k">TIMESTAMP</span><span class="p">,</span>
-<span class="w">  </span><span class="n">stratified</span><span class="w">            </span><span class="nb">BOOLEAN</span><span class="p">,</span>
-<span class="w">  </span><span class="n">access_mode</span><span class="w">           </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">  </span><span class="c1">-- &#39;direct&#39; | &#39;external&#39;</span>
-<span class="w">  </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">collection_concept_id</span><span class="p">,</span><span class="w"> </span><span class="n">granule_concept_id</span><span class="p">)</span>
-<span class="p">);</span>
+<span class="nd">@dataclass</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">GranuleRow</span><span class="p">:</span>
+    <span class="n">collection_concept_id</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">granule_concept_id</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">s3_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>             <span class="c1"># for --access direct</span>
+    <span class="n">https_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>          <span class="c1"># for --access external</span>
+    <span class="n">dmrpp_granule_url</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>  <span class="c1"># https_url + ".dmrpp" when has_cloud_opendap</span>
+    <span class="n">stratification_bin</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">n_total_at_sample</span><span class="p">:</span> <span class="nb">int</span>
+    <span class="n">size_bytes</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">sampled_at</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">umm_json</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span>
 </code></pre></div>
-<p>Schema creation uses <code>CREATE TABLE IF NOT EXISTS</code>. No migrations: schema changes require deleting <code>output/survey.duckdb</code> and <code>output/results/</code> and re-running.</p>
+<p>Both lists carry a <code>umm_json</code> field holding the full top-level CMR response (<code>{meta, umm}</code>) for that row. The pipeline only branches on the dedicated fields above; everything else (DOI, EntryTitle, platforms, GranuleSpatialRepresentation, DirectDistributionInformation, RelatedUrls, …) is read out via plain dict access, e.g. <code>coll.umm_json["umm"]["DOI"]["DOI"]</code>. UMM revision/version travels inside <code>meta</code>, so no separate version field is stored.</p>
+<p>Top-level schema:</p>
+<div class="highlight"><pre><span></span><code>{
+  "schema_version": 1,
+  "collections": [ /* CollectionRow ... */ ],
+  "granules":    [ /* GranuleRow ... */ ],
+  "run_meta":    { "sampling_mode": "top=200" }
+}
+</code></pre></div>
+<p>Two URL flavours are stored per granule because flipping <code>--access</code> between runs is then free — neither <code>discover</code> nor <code>sample</code> re-runs are needed. Same shape is committed as <code>config/locked_sample.json</code>; locked samples just trim <code>umm_json</code> for size.</p>
+<p><code>SCHEMA_VERSION</code> is bumped whole on any breaking change. There are no migrations: a mismatch raises <code>ValueError</code> and the operator deletes <code>output/state.json</code> and re-runs <code>discover &amp;&amp; sample</code>.</p>
 <h3 id="parquet-outputresultsdaacdaacpart-nnnnparquet">Parquet (<code>output/results/DAAC=&lt;daac&gt;/part-NNNN.parquet</code>)<a class="headerlink" href="#parquet-outputresultsdaacdaacpart-nnnnparquet" title="Permanent link">&para;</a></h3>
 <p>Append-only per-attempt log. One row per <code>attempt_one</code> call. Partitioned by DAAC so partial reprocessing is easy and a crash only risks the active shard's in-memory buffer.</p>
 <p>Notable columns (full list in <code>attempt._SCHEMA_FIELDS</code>):</p>
@@ -2931,11 +3577,6 @@ uv run python repro_G456.py --attempt   # virtualization only
 <td>wall time including dispatch</td>
 </tr>
 <tr>
-<td><code>stratified</code></td>
-<td>BOOL</td>
-<td>propagated from sampling</td>
-</tr>
-<tr>
 <td><code>fingerprint</code></td>
 <td>STRING</td>
 <td>JSON; populated only on full success</td>
@@ -2949,26 +3590,90 @@ uv run python repro_G456.py --attempt   # virtualization only
 </table>
 <p>Shards rotate every 500 rows (<code>ResultWriter.shard_size</code>). A SIGINT handler flushes every DAAC's buffered rows before exiting with code 0, so reruns resume cleanly.</p>
 <h3 id="resume-logic">Resume logic<a class="headerlink" href="#resume-logic" title="Permanent link">&para;</a></h3>
-<p><code>_pending_granules</code> joins <code>granules</code> with <code>collections</code> and excludes pairs already present in the Parquet log:</p>
-<div class="highlight"><pre><span></span><code><span class="k">WHERE</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">skip_reason</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span>
-<span class="w">  </span><span class="k">AND</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="p">(</span>
-<span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">read_parquet</span><span class="p">(</span><span class="o">?</span><span class="p">,</span><span class="w"> </span><span class="n">union_by_name</span><span class="o">=</span><span class="k">true</span><span class="p">,</span><span class="w"> </span><span class="n">hive_partitioning</span><span class="o">=</span><span class="k">true</span><span class="p">)</span><span class="w"> </span><span class="n">r</span>
-<span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">collection_concept_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">g</span><span class="p">.</span><span class="n">collection_concept_id</span>
-<span class="w">      </span><span class="k">AND</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">granule_concept_id</span><span class="w">   </span><span class="o">=</span><span class="w"> </span><span class="k">g</span><span class="p">.</span><span class="n">granule_concept_id</span>
-<span class="w">  </span><span class="p">)</span>
+<p><code>state.pending_granules(state, results_dir)</code> joins <code>state.granules</code> with <code>state.collections</code> and excludes pairs already present in the Parquet log:</p>
+<div class="highlight"><pre><span></span><code><span class="n">done</span> <span class="o">=</span> <span class="n">results</span><span class="o">.</span><span class="n">attempted_pairs</span><span class="p">(</span><span class="n">results_dir</span><span class="p">)</span>  <span class="c1"># set[(coll_id, gran_id)]</span>
+<span class="n">out</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="n">g</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">state</span><span class="o">.</span><span class="n">granules</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">coll</span> <span class="o">:=</span> <span class="n">state</span><span class="o">.</span><span class="n">collection</span><span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">collection_concept_id</span><span class="p">))</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+    <span class="ow">and</span> <span class="n">coll</span><span class="o">.</span><span class="n">skip_reason</span> <span class="ow">is</span> <span class="kc">None</span>
+    <span class="ow">and</span> <span class="p">(</span><span class="n">g</span><span class="o">.</span><span class="n">collection_concept_id</span><span class="p">,</span> <span class="n">g</span><span class="o">.</span><span class="n">granule_concept_id</span><span class="p">)</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">done</span>
+<span class="p">]</span>
 </code></pre></div>
-<p>On the first run, <code>read_parquet</code> raises (no files yet); a <code>try/except</code> falls back to "all pending granules." Results are ordered by <code>(daac, collection, temporal_bin)</code> so per-collection progress lines to stderr are meaningful and shards stay DAAC-local.</p>
+<p>On the first run, <code>results_dir</code> has no Parquet shards and <code>done</code> is empty — so every granule of every array-like collection is pending. Results are ordered by <code>(daac, collection, stratification_bin)</code> so per-collection progress lines to stderr are meaningful and shards stay DAAC-local.</p>
 <h2 id="reporting">Reporting<a class="headerlink" href="#reporting" title="Permanent link">&para;</a></h2>
-<p><code>report.py</code> reads <code>survey.duckdb</code> and the full Parquet log via DuckDB's <code>read_parquet</code> with Hive partitioning. The emitted Markdown contains:</p>
+<p><code>render/_aggregate.py</code> reads <code>output/state.json</code> (via <code>vzc.state.load_state</code>) and the full Parquet log (via <code>vzc.state.iter_rows</code>, a thin wrapper over <code>pyarrow.parquet.read_table</code> that yields one Python dict per shard row). All aggregation is done in pure Python — no SQL engine. The emitted Markdown contains:</p>
 <ul>
+<li><strong>What each collection needs</strong> — the report's lead; see <a href="#features">Features</a> below.</li>
 <li>Overview Sankey (collections → parsable → datasetable → cubable).</li>
 <li>Per-phase verdict tables (<code>all_pass</code> / <code>partial_pass</code> / <code>all_fail</code> / <code>not_attempted</code> / <code>skipped</code>). <code>skipped</code> is assigned at the collection level from <code>collections.skip_reason</code>; the other verdicts are derived from the Parquet log.</li>
 <li>Per-phase failure taxonomy (see <a href="../taxonomy/">Failure Taxonomy</a>) with both granule and distinct-collection counts.</li>
 <li>Per-DAAC and per-format-family tables in the form "parsable / datasetable / cubable (% of the previous column)."</li>
-<li>Stratification breakdown (stratified vs fallback vs unsampled).</li>
 <li>Top-50 raw errors per phase for the <code>OTHER</code> bucket, seeding the next round of taxonomy refinement.</li>
 <li>Full per-collection table at the end.</li>
 </ul>
+<h3 id="features">Features<a class="headerlink" href="#features" title="Permanent link">&para;</a></h3>
+<p>The phases answer "how far did this granule get". Someone reading the results asks what it would take to present a collection as one coherent virtual collection, and which missing capability holds back the most collections. <code>vzc/features.py</code> restates the per-phase outcomes that way, and the report leads with it.</p>
+<p>A <strong>feature</strong> is one capability of the tooling, kept fine enough to act on. There is one per kind of difference between granules (19), one per reader failure bucket and phase (a missing parser is further split by format family, so "a parser for HDF4 files" and "a parser for GeoTIFF files" are separate rows), one for a per-collection override, and one for opening as a DataTree. Features are deliberately not pre-grouped: each carries a group (<code>Reading a granule</code>, <code>Opening it in xarray</code>, <code>Joining granules into one array</code>, <code>Keeping values right</code>, <code>Not assessed</code>), so they can be added up, which they could not be split apart from.</p>
+<p>Each feature has a <strong>status</strong>: <code>released</code> (released tools do it, by default or as a build choice), <code>needs review</code> (a question about the data for someone who knows the product), <code>prototype</code> (done only with unreleased codecs or store features), <code>missing</code> (the released reader fails), <code>none known</code>, or <code>not assessed</code>. For a difference the status is derived from its remedy tier, so <code>_KIND_INFO</code> stays the one place that says how hard each difference is. Failures of the run (timeout, refused access, network, no credentials, not prefetched) are <code>not assessed</code>, not features of the data.</p>
+<p>A collection is described by the set of features it requires (<code>required_features</code>) and by its <strong>readiness</strong> (<code>readiness</code>), set by the hardest of them: ready as is, ready with released settings, needs a review, blocked on a feature, or not assessed. A known blocker outranks an unassessed part, which outranks a review item, so a collection is never called ready, or one decision from ready, while part of it has not been looked at. Collections skipped before sampling as non-array data have no features and are not counted.</p>
+<p>The headline table (<code>count_features</code>) has one row per feature: how many collections need it, and for how many it is the <strong>only thing missing</strong>, meaning exactly one of the collection's features is not released and nothing about it went unassessed. That second number is what a maintainer or funder ranks by.</p>
+<p>The cubability verdict and the funnel remain, as diagnostics. Wherever a headline counts "cubable" (the funnel, the attrition diagram, the per-DAAC and per-format tables and charts, the history trend) it uses <code>CubabilityResult.joins_cleanly</code>, not the bare verdict: <code>FEASIBLE</code> and nothing harder than a build option. <code>FEASIBLE</code> alone only says a combine will not raise, and still holds for collections whose silent differences leave values wrong or undecided. Collections below the cube level stay out of that rate; readiness covers them.</p>
+<p>The tables name collections by short name and give every count twice: in collections, and in granules, using each collection's granule count in CMR (carried on the verdict rows with its short name). The granule columns weight a collection by the size of its archive; they do not mean that many granules were opened.</p>
+<p>A granule that opens as a Dataset but yields no fingerprint drops out of the cross-granule comparison without a failure row, because <code>attempt</code> only logs a failed extraction. The aggregation detects that case from the Parquet log and reports it as its own <code>not assessed</code> feature, so a regression in fingerprint extraction shows up in the report instead of as a quiet fall in the number of collections compared.</p>
+<p>Limits: granule counts are not volume or use; a feature is "required" on the evidence of the sampled granules only; and "only this missing" assumes the feature's status is right, which for <code>prototype</code> rests on work outside this repository.</p>
+<h2 id="snapshots-and-history">Snapshots and history<a class="headerlink" href="#snapshots-and-history" title="Permanent link">&para;</a></h2>
+<p>The reporting pipeline above is a single-point-in-time view: it shows compatibility under whatever versions of VirtualiZarr / xarray / zarr happen to be installed. To track compatibility <em>over time</em> across releases (and to evaluate unreleased branches), the survey overlays a snapshot system on top.</p>
+<h3 id="locked-sample">Locked sample<a class="headerlink" href="#locked-sample" title="Permanent link">&para;</a></h3>
+<p>The unit of comparison across snapshots is the <strong>locked sample</strong>: a deterministic JSON file at <code>config/locked_sample.json</code> enumerating the (collection, granule) pairs every snapshot is evaluated against. It is committed and regenerated only deliberately. The committed file uses the same shape as <code>output/state.json</code> (typically with <code>umm_json</code> trimmed for size), so the operator regenerates by copying live state.json and pruning fields.</p>
+<p><code>run</code> is the snapshot orchestrator. It loads <code>config/locked_sample.json</code> into a <code>SurveyState</code> (via <code>state.load_state</code>), then drives the private <code>pipeline._run_attempt(state, ...)</code> and <code>render._run_render(state=, results_dir=, ...)</code> helpers — the same engines the public <code>attempt()</code> / <code>render()</code> use, but with state injected from the locked sample and results pinned under <code>output/snapshots/&lt;slug&gt;/results/</code>.</p>
+<p>Each summary digest carries <code>locked_sample_sha256</code>; a mismatch across digests is the renderer's signal that two snapshots are not directly comparable, and surfaces as a warning when the Coverage-over-time page runs.</p>
+<h3 id="state-loading">State loading<a class="headerlink" href="#state-loading" title="Permanent link">&para;</a></h3>
+<p>There is no <code>Session</code> wrapper. State read/write is free functions in <code>state/_io.py</code>:</p>
+<ul>
+<li><code>load_state(path)</code> — read a state.json (or locked-sample JSON, same schema) into a <code>SurveyState</code>.</li>
+<li><code>save_state(state, path)</code> — write a <code>SurveyState</code> back to disk.</li>
+<li><code>pending_granules(state, results_dir)</code> — antijoin against the Parquet log.</li>
+</ul>
+<p>Public phase functions take no path arguments — <code>output/state.json</code>, <code>output/results/</code>, and <code>docs/results/index.md</code> are hardcoded relative to cwd. The private <code>_run_attempt</code> / <code>_run_render</code> helpers (used by <code>run</code>) accept explicit state + paths so the snapshot orchestrator can inject a locked-sample state and re-target outputs without monkey-patching cwd.</p>
+<h3 id="summary-digest">Summary digest<a class="headerlink" href="#summary-digest" title="Permanent link">&para;</a></h3>
+<p><code>docs/results/history/&lt;slug&gt;.summary.json</code> is the per-snapshot artifact. It is the <code>render --export</code> digest plus snapshot metadata:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>snapshot_date</code></td>
+<td>ISO date — the <code>[tool.uv] exclude-newer</code> value, or <code>--snapshot-date</code> override.</td>
+</tr>
+<tr>
+<td><code>snapshot_kind</code></td>
+<td><code>"release"</code> or <code>"preview"</code>.</td>
+</tr>
+<tr>
+<td><code>label</code></td>
+<td>Filename-safe slug (preview only).</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>One-line note (preview only).</td>
+</tr>
+<tr>
+<td><code>locked_sample_sha256</code></td>
+<td>SHA-256 of the locked-sample JSON. Used to detect drift.</td>
+</tr>
+</tbody>
+</table>
+<p>The schema is bumped whole — there are no migrations. Older digests are regenerated from a re-run.</p>
+<h3 id="release-vs-preview">Release vs preview<a class="headerlink" href="#release-vs-preview" title="Permanent link">&para;</a></h3>
+<p>A <strong>release snapshot</strong> pins to a date alone (<code>[tool.uv] exclude-newer</code>). A <strong>preview snapshot</strong> pins to a date <em>plus</em> one or more git-sourced packages in <code>[tool.uv.sources]</code> — used to evaluate unreleased work (a VirtualiZarr branch, an xarray PR) against the same locked sample. The operator pins both via <code>pyproject.toml</code> and <code>uv lock</code> before invoking <code>run</code>; the snapshot itself is mode-agnostic (the <code>--label</code> flag is what marks it as a preview).</p>
+<p>The reproducibility contract is <strong>package version strings + locked-sample SHA-256</strong> — captured in the digest. Recreating the exact resolved env tree is not a supported workflow; if you need byte-exact reproduction, capture <code>uv.lock</code> yourself before running.</p>
+<h3 id="history-page-rendering">History page rendering<a class="headerlink" href="#history-page-rendering" title="Permanent link">&para;</a></h3>
+<p><code>render._history.run_history</code> reads every <code>*.summary.json</code> under <code>docs/results/history/</code> and emits <code>docs/results/history.md</code> with: a snapshots table, a funnel-over-time chart (% pass per phase per snapshot, with hand-curated feature-introduction markers from <code>config/feature_introductions.toml</code>), and a top-N bucket trend chart. The chart toolchain mirrors <code>render._figures</code>: holoviews + bokeh for interactive HTML, matplotlib for PNG fallbacks. CLI entry: <code>vzc render --history</code>.</p>
+<p>Feature annotations are not introspected — they are hand-authored entries in <code>config/feature_introductions.toml</code> keyed by feature name with <code>phases</code>, <code>first_in_vz</code>, <code>introduced</code> (date), and <code>description</code>. Empty file is the valid initial state.</p>
 <h2 id="error-handling">Error handling<a class="headerlink" href="#error-handling" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Per-attempt:</strong> all exceptions caught; errors serialized into the Parquet row. Timeouts → <code>TimeoutError</code>. Auth failures → <code>AuthUnavailable</code>.</li>
@@ -2977,96 +3682,115 @@ uv run python repro_G456.py --attempt   # virtualization only
 <li><strong>Forbidden run-abort:</strong> 5 consecutive direct-mode 403s cause a clean abort with a remediation message. Non-direct runs do not trigger this.</li>
 </ul>
 <h2 id="cli">CLI<a class="headerlink" href="#cli" title="Permanent link">&para;</a></h2>
-<p>Click-based. Subcommands: <code>version</code>, <code>discover</code>, <code>sample</code>, <code>attempt</code>, <code>report</code>, <code>pilot</code>, <code>repro</code> (minimizes any single failure into a runnable script), and <code>validate-overrides</code> (loads <code>config/collection_overrides.toml</code> and prints <code>OK</code> or the first validation error).</p>
-<p>Common flags across work phases:</p>
+<p>Click-based. Eight subcommands. Paths are hardcoded relative to the current working directory — there are no <code>--db</code>, <code>--state</code>, <code>--results</code>, or <code>--out</code> flags on the phase subcommands. Tests use <code>monkeypatch.chdir(tmp_path)</code> to redirect.</p>
 <ul>
-<li><code>--db PATH</code> — DuckDB checkpoint (default <code>output/survey.duckdb</code>)</li>
-<li><code>--results PATH</code> — Parquet results directory (default <code>output/results</code>)</li>
-<li><code>--out PATH</code> — report output (default <code>docs/results/index.md</code>)</li>
-<li><code>--access {direct,external}</code> — granule access mode (default <code>direct</code>)</li>
-<li><code>--daac NAME</code> — restrict to one DAAC</li>
-<li><code>--collection CONCEPT_ID</code> — restrict to one collection (per-collection equivalent of <code>--daac</code>)</li>
+<li><strong>Pipeline:</strong> <code>version</code>, <code>discover</code>, <code>sample</code>, <code>prefetch</code> (HTTPS-only cache writer; required before <code>attempt --access external</code>), <code>attempt</code>, <code>render</code>.</li>
+<li><strong>Diagnostic:</strong> <code>investigate ID --mode {virtual|native}</code> — emits a runnable Python script for one concept ID. Replaces the older <code>probe</code> (native exploration) and <code>repro</code> (survey-path reproduction) commands.</li>
+<li><strong>Snapshot orchestrator:</strong> <code>run</code> runs <code>attempt</code> + <code>render --no-render --export …</code> against <code>config/locked_sample.json</code> and writes a <code>*.summary.json</code> digest under <code>docs/results/history/&lt;slug&gt;.summary.json</code>. Reads <code>[tool.uv] exclude-newer</code> from <code>pyproject.toml</code> for the default date.</li>
 </ul>
-<p>Discovery-specific:</p>
+<p>Discovery-specific (<code>discover</code>):</p>
 <ul>
-<li><code>--limit N</code>, <code>--top N</code>, <code>--top-per-provider N</code> (mutually exclusive)</li>
-<li><code>--dry-run</code>, <code>--skipped</code></li>
+<li><code>--limit N</code>, <code>--top N</code>, <code>--top-per-provider N</code>, <code>--short-names PATH</code> (mutually exclusive scope flags)</li>
+<li><code>--dry-run</code>, <code>--list {none,skipped,array,all}</code> (default <code>none</code>)</li>
 </ul>
-<p>Attempt-specific:</p>
+<p>Sample-specific (<code>sample</code>):</p>
 <ul>
+<li><code>--n-bins N</code> (default 5)</li>
+</ul>
+<p>Prefetch-specific (<code>prefetch</code>):</p>
+<ul>
+<li><code>--cache-max-size SIZE</code> — default <code>50GB</code>, accepts human-readable strings (<code>50GB</code>, <code>2.5TB</code>)</li>
+<li><code>--max-granule-size SIZE</code> — skip whole collections containing any granule larger than this</li>
+<li><code>--collection ID</code> — restrict to one collection (bypasses the popularity-rank requirement)</li>
+<li><code>-v, --verbose</code> — per-granule progress lines</li>
+<li><code>VZC_CACHE_DIR</code> env var — default <code>~/.cache/virtual-zarr-coverage/</code></li>
+</ul>
+<p>Attempt-specific (<code>attempt</code>):</p>
+<ul>
+<li><code>--access {direct,external}</code> (default <code>direct</code>). <code>external</code> is cache-only and requires <code>prefetch</code> to have populated the cache; <code>direct</code> skips the cache entirely.</li>
 <li><code>--timeout SECONDS</code> (default 60)</li>
-<li><code>--shard-size ROWS</code> (default 500)</li>
 </ul>
-<p>Cache-related, on <code>attempt</code>, <code>pilot</code>, and generated repro scripts:</p>
+<p>Render-specific (<code>render</code>):</p>
 <ul>
-<li><code>--cache / --no-cache</code> — default off</li>
-<li><code>--cache-dir PATH</code> — default <code>~/.cache/nasa-virtual-zarr-survey/</code> (also <code>NASA_VZ_SURVEY_CACHE_DIR</code>)</li>
-<li><code>--cache-max-size SIZE</code> — default <code>50GB</code>, accepts human-readable strings</li>
+<li><code>--from-data PATH</code> — regenerate from a committed <code>*.summary.json</code> digest, skip state / Parquet queries</li>
+<li><code>--history</code> — also re-render the Coverage-over-time page</li>
 </ul>
-<p>Repro-specific (on the <code>repro</code> subcommand and the generated scripts):</p>
+<p>Investigate-specific (<code>investigate</code>):</p>
 <ul>
-<li><code>--no-overrides</code> — generate / run as if <code>collection_overrides.toml</code> were empty</li>
-<li><code>--inspect</code> / <code>--attempt</code> — on the generated script, run only the structure dump or only the virtualization (mutually exclusive; default runs both)</li>
+<li>positional <code>CONCEPT_ID</code> — <code>C…</code> or <code>G…</code>, auto-detected by prefix</li>
+<li><code>--mode {virtual,native}</code> (default <code>virtual</code>)</li>
+<li><code>--access {direct,external}</code> (default <code>external</code>) — selects the URL flavour the script binds to</li>
+<li><code>--out PATH</code> — write the script to this file; default stdout</li>
 </ul>
-<p>The <code>pilot</code> subcommand runs all phases end-to-end on a small sample (<code>--sample N</code>, default 50) so users can review raw errors and refine <code>taxonomy.py</code> before committing to a full survey.</p>
-<p><code>__main__.py</code> suppresses three noisy upstream warnings (<code>earthaccess</code> <code>DataGranule.size</code> <code>FutureWarning</code>, Numcodecs / Imagecodecs "not in Zarr v3 spec" <code>UserWarning</code>s) to keep stderr meaningful.</p>
+<p>Run-specific (<code>run</code>):</p>
+<ul>
+<li><code>--snapshot-date ISO_DATE</code> — default from <code>[tool.uv] exclude-newer</code></li>
+<li><code>--label LABEL</code> — marks the run as a preview</li>
+<li><code>--description TEXT</code> — one-line note (only meaningful with <code>--label</code>)</li>
+<li><code>--access {direct,external}</code> (default <code>external</code>)</li>
+</ul>
+<p><code>__main__.py</code> suppresses noisy upstream warnings (<code>earthaccess</code> <code>DataGranule.size</code> <code>FutureWarning</code>, Numcodecs / Imagecodecs "not in Zarr v3 spec" <code>UserWarning</code>s, etc.) to keep stderr meaningful.</p>
 <h2 id="testing">Testing<a class="headerlink" href="#testing" title="Permanent link">&para;</a></h2>
 <h3 id="unit-testsunit">Unit (<code>tests/unit/</code>)<a class="headerlink" href="#unit-testsunit" title="Permanent link">&para;</a></h3>
 <p>Every module has mocked tests for its public API. Notable suites:</p>
 <ul>
-<li><code>test_taxonomy.py</code> — table-driven, one case per hypothesized bucket; grows as the pilot reveals new patterns.</li>
-<li><code>test_auth.py</code> — both modes mocked at <code>earthaccess</code>, <code>obstore.store.S3Store</code>, and <code>HTTPStore</code>. Does not exercise real S3 or real EDL. Also covers <code>StoreCache(cache_dir=...)</code> wrapping returned stores in <code>DiskCachingReadableStore</code>.</li>
+<li><code>test_taxonomy.py</code> — table-driven, one case per hypothesized bucket; grows as new error patterns surface.</li>
+<li><code>test_auth.py</code> — store dispatch mocked at <code>earthaccess</code>, <code>obstore.store.S3Store</code>, and <code>HTTPStore</code>. Does not exercise real S3 or real EDL. Covers <code>StoreCache.get_store</code> returning S3Store for <code>direct</code> mode, <code>ReadOnlyCacheStore</code> for <code>external</code> mode.</li>
+<li><code>test_cache.py</code> — cache layout (<code>cache_layout_path</code>), size accounting (<code>CacheSizeTracker.would_exceed</code>), and the read-only cache store: hit serves from disk; miss raises <code>FileNotFoundError</code>; <code>download_url_to_cache</code> writes atomically under <code>*.tmp</code> rename.</li>
 <li><code>test_attempt.py::test_run_attempt_resumes</code> — pre-populates a Parquet shard, verifies the resume check skips already-attempted granules.</li>
-<li><code>test_attempt.py</code> (cache + override paths) — second-run with <code>--cache --cache-dir</code> issues zero network calls to the underlying store; <code>override_applied</code> is recorded correctly when an override is matched.</li>
-<li><code>test_sample.py</code> — both the stratified-bins branch and the no-temporal-extent fallback.</li>
+<li><code>test_attempt.py</code> (override path) — <code>override_applied</code> is recorded correctly when an override is matched.</li>
+<li><code>test_sample.py</code> — positional stratification across CMR <code>revision_date</code>, including offset computation, <code>_hits()</code> fallback when count is missing, and the ±1 retry on empty bins.</li>
+<li><code>test_prefetch.py</code> — happy path; cap-overshoot at collection boundary; <code>--max-granule-size</code> skips oversized collections wholesale; <code>--collection</code> filter; <code>size_bytes</code> backfill on first download.</li>
 <li><code>test_cubability.py</code> — the seven-step feasibility check, with fixtures for each failing-step case.</li>
 <li><code>test_overrides.py</code> — round-trips a representative TOML; rejects typo concept IDs, hallucinated kwarg names, contradictory <code>skip_dataset</code> + <code>dataset = {...}</code>, unknown top-level keys, missing <code>notes</code>. <code>for_collection</code> returns empty defaults for unknown IDs.</li>
 <li><code>test_inspect.py</code> — tiny generated fixtures in <code>tests/fixtures/inspect/</code> (HDF5, Zarr v3, NetCDF3, GeoTIFF, DMR++); asserts the dumped tree contains expected keys and snapshots the fenced JSON blob portion.</li>
-<li><code>test_cache.py</code> — round-trip <code>get</code> then <code>get</code> again serves from disk; <code>get_range</code> after a full <code>get</code> serves from cache; cap exceeded → no file written, fall through, warning logged once; two <code>DiskCachingReadableStore</code> instances against the same dir share state; atomic write under simulated crash leaves only <code>*.tmp</code>; underlying store error during a cache-miss fetch leaves no <code>*.tmp</code> and propagates.</li>
-<li><code>test_repro.py</code> — generated scripts pass <code>python -m py_compile</code>, contain <code>argparse</code> and the mode dispatch, and bake the right kwargs in when overrides exist for the collection. End-to-end: write a TOML override, generate a repro, exec it against a local fixture URL, assert <code>--inspect</code> and <code>--attempt</code> both work.</li>
+<li><code>test_probe.py</code> — <code>resolve_target</code> honors the local state and falls back to CMR with the documented call counts; native-mode <code>generate_script</code> emits section markers in order, omits the collection block for granule input, comments out the inspect call when format isn't sniffed, and produces output that passes <code>python -m py_compile</code>.</li>
+<li><code>test_main.py</code> — CLI integration: <code>discover --list</code> modes, <code>investigate --mode native|virtual</code> compiles, etc.</li>
+<li><code>test_script_template.py</code> — each renderer produces compilable snippets; <code>render_login_and_store</code> dispatches on URL scheme and rejects unknown schemes.</li>
 </ul>
 <h3 id="integration-testsintegration-opt-in">Integration (<code>tests/integration/</code>, opt-in)<a class="headerlink" href="#integration-testsintegration-opt-in" title="Permanent link">&para;</a></h3>
 <p>One smoke test that runs the full pipeline on 3 collections with real EDL credentials. Skipped cleanly when <code>~/.netrc</code> is absent. Not run in CI.</p>
 <h2 id="extensibility">Extensibility<a class="headerlink" href="#extensibility" title="Permanent link">&para;</a></h2>
 <h3 id="refining-the-taxonomy">Refining the taxonomy<a class="headerlink" href="#refining-the-taxonomy" title="Permanent link">&para;</a></h3>
-<p>After a pilot run, read the "Top 50 Raw Errors in <code>OTHER</code>" section of <code>output/report.md</code>. For each recurring pattern:</p>
+<p>After a survey run, read the "Top 50 Raw Errors in <code>OTHER</code>" section of the rendered report. For each recurring pattern:</p>
 <ul>
-<li>Add a <code>Bucket</code> value in <code>taxonomy.py</code> if it's a novel failure mode.</li>
+<li>Add a <code>Bucket</code> value in <code>core/taxonomy.py</code> if it's a novel failure mode.</li>
 <li>Add a <code>(type_regex, message_regex, bucket)</code> rule at the correct position in <code>_RULES</code> (first match wins).</li>
 <li>Add a test case in <code>tests/unit/test_taxonomy.py</code>.</li>
-<li>Re-run <code>report</code>; no need to re-run <code>attempt</code>.</li>
+<li>Re-run <code>render</code>; no need to re-run <code>attempt</code>.</li>
 </ul>
 <h3 id="adding-a-format-family">Adding a format family<a class="headerlink" href="#adding-a-format-family" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Add a <code>FormatFamily</code> value.</li>
-<li>Add declared-string and extension entries in <code>formats._DECLARED</code> and <code>_EXT</code>.</li>
-<li>Add a parser-dispatch branch in <code>attempt.dispatch_parser</code> if VirtualiZarr supports it; otherwise attempts record <code>NoParserAvailable</code>.</li>
+<li>Add a <code>FormatFamily</code> value in <code>core/formats.py</code>.</li>
+<li>Add declared-string and extension entries in <code>_DECLARED</code> and <code>_EXT</code>.</li>
+<li>Add a parser-dispatch branch in <code>pipeline._attempt.dispatch_parser</code> if VirtualiZarr supports it; otherwise attempts record <code>NoParserAvailable</code> automatically.</li>
 </ul>
 <h3 id="adding-an-access-mode">Adding an access mode<a class="headerlink" href="#adding-an-access-mode" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Add a branch in <code>StoreCache.get_store</code> and whatever store construction is needed.</li>
-<li>Extend <code>--access</code> <code>click.Choice</code>.</li>
-<li><code>sample._extract_url</code> already forwards the mode to <code>data_links(access=...)</code>.</li>
-<li><code>_build_registry</code> keys on <code>scheme://netloc</code>; a new scheme should work without changes.</li>
+<li>Add a branch in <code>pipeline._stores.StoreCache.get_store</code> and whatever store construction is needed (<code>make_https_store</code>, an S3-flavour helper, etc.).</li>
+<li>Extend the <code>--access</code> <code>click.Choice</code> in the relevant <code>cli/commands/*.py</code> modules.</li>
+<li><code>cmr._sample._extract_urls</code> records both <code>s3_url</code> and <code>https_url</code> per granule today; if a third URL flavour is needed it joins as a new column on <code>GranuleRow</code> (bump <code>SCHEMA_VERSION</code> and re-run <code>discover &amp;&amp; sample</code>).</li>
+<li><code>pipeline._attempt._build_registry</code> keys on <code>scheme://netloc</code>; a new URL scheme should work without changes.</li>
 </ul>
 <h2 id="known-limitations">Known limitations<a class="headerlink" href="#known-limitations" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Sequential only.</strong> Single-process, single-threaded apart from the per-attempt timeout worker. At roughly 5 s/attempt and ~10k attempts, a full survey takes a workday. Natural partition for future parallelism is the DAAC.</li>
-<li><strong>No schema migrations.</strong> DB schema changes require deleting <code>output/survey.duckdb</code> and <code>output/results/</code> and re-running.</li>
+<li><strong>No schema migrations.</strong> State schema changes require deleting <code>output/state.json</code> and <code>output/results/</code> and re-running.</li>
 <li><strong>Taxonomy drift.</strong> Upstream error strings change; the regex-based classifier needs maintenance whenever VirtualiZarr or its dependencies evolve. The <code>OTHER</code> bucket plus its raw-error drill-down is the operational mitigation.</li>
 <li><strong>External-mode redirects.</strong> <code>HTTPStore</code>'s bearer header is attached as a default header per hostname; whether obstore preserves that header across 302 redirects to a different host (e.g. presigned S3) has not been exhaustively tested against the full DAAC matrix. Edge-case failures surface as bucketed errors in the report.</li>
 <li><strong>Timeout leaks threads.</strong> A timed-out worker continues to run in the background until the interpreter exits. The daemon flag ensures eventual cleanup but the leaking thread can still hold sockets, memory, or file descriptors for the rest of the run.</li>
 <li><strong>Hierarchical datasets: partial support.</strong> Phase 4b (Datatreeability) captures whether <code>ManifestStore.to_virtual_datatree()</code> succeeds, so collections that fail Phase 4a with <code>CONFLICTING_DIM_SIZES</code> or similar can still be counted as hierarchical-readable. The Cubability check (Phase 5) still operates on <code>xr.Dataset</code> fingerprints only; extending it to per-node <code>xr.DataTree</code> fingerprints (picking a representative node, or checking every node) is a future work item.</li>
 <li><strong>Fingerprint lossiness.</strong> The per-granule fingerprint records codec <em>type names</em> and assumes uniform chunking along each dim. Collections whose per-variable codec parameters or chunking vary in ways not captured by the fingerprint will pass the cubability check but may still fail a real concat. Flagged explicitly as a trust boundary for reviewers.</li>
-<li><strong>VirtualiZarr parser coverage.</strong> HDF4 lands in <code>NoParserAvailable</code> by design. Future VirtualiZarr releases that close that gap will be picked up automatically on the next run.</li>
+<li><strong>HDF4 over direct S3 is untested.</strong> The HDF4 parser has been run through the survey on cached files only (<code>--access external</code>). In direct mode it is handed the provider's temporary S3 credentials for fsspec; that path is covered by unit tests of the wiring, not by a run in us-west-2.</li>
+<li><strong>Parsers not wired in.</strong> <code>ENVIParser</code>, <code>ZippedZarrParser</code>, and the parsers that read existing reference files or stores (<code>KerchunkJSONParser</code>, <code>KerchunkParquetParser</code>, <code>IcechunkParser</code>). DMR++ sidecars are recorded per granule but not tried as a second route for an HDF5 granule.</li>
 </ul>
 <h2 id="open-questions-for-reviewers">Open questions for reviewers<a class="headerlink" href="#open-questions-for-reviewers" title="Permanent link">&para;</a></h2>
 <p>CMR experts:</p>
 <ol>
 <li>Is <code>FileDistributionInformation.Format → FileArchiveInformation.Format → probe-one-granule</code> the right precedence, or are there collections where only a product-type field reliably identifies the format?</li>
 <li>Are there DAACs where <code>DataGranule.data_links(access="direct")</code> returns a non-S3 scheme (e.g. TEA-signed HTTPS treated as "direct"), and should we classify those differently?</li>
-<li>Is the EOSDIS provider snapshot in <code>providers.py</code> missing any active cloud-hosted DAAC? (Last audited Q1 2026.)</li>
-<li>Are there collections where temporal extent splitting is misleading — e.g. reprocessing campaigns that invalidate earlier bins? Should we prefer <code>reprocessed=true</code> filtering?</li>
+<li>Is the EOSDIS provider snapshot in <code>cmr/_providers.py</code> missing any active cloud-hosted DAAC? (Last audited Q1 2026.)</li>
+<li>Resolved: switched to <code>revision_date</code>-based positional stratification. Reprocessing campaigns that change codecs appear at production time, not observation time; sorting by <code>revision_date</code> places old-codec and new-codec granules in different bins by construction. CMR guarantees <code>revision_date</code> is set on every granule, so no collection requires a fallback path.</li>
 </ol>
 <p>VirtualiZarr experts:</p>
 <ol>
@@ -3133,7 +3857,7 @@ uv run python repro_G456.py --attempt   # virtualization only
       <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["content.code.annotate", "content.code.copy", "navigation.indexes", "navigation.instant", "navigation.tracking", "search.suggest", "search.share"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"alias": true, "provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   </body>

@@ -1,59 +1,67 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/contributing/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/contributing/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/glossary/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/glossary/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/api/attempt/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/api/attempt/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/api/cubability/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/api/discover/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/api/discover/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/api/investigate/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/api/inspect/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/api/overrides/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/api/report/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/api/prefetch/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/api/repro/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/api/render/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/api/sample/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/api/run/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/api/taxonomy/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/api/sample/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/design/architecture/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/design/architecture/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/design/taxonomy/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/design/cost/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://nasa-impact.github.io/nasa-virtual-zarr-survey/results/</loc>
-         <lastmod>2026-04-26</lastmod>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/design/taxonomy/</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/results/</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://nasa-impact.github.io/virtual-zarr-coverage/results/history/</loc>
+         <lastmod>2026-12-18</lastmod>
     </url>
 </urlset>
