@@ -32,6 +32,24 @@ jobs:
         run: |
           uv run --group docs vzc render --from-data docs/results/summary.json
 
+      # The report page is built from a committed digest. With none committed
+      # the page would be missing and the strict build would fail, so say so
+      # on the page instead.
+      - name: Say that no results are published
+        if: hashFiles('docs/results/summary.json') == ''
+        run: |
+          mkdir -p docs/results
+          cat > docs/results/index.md <<'PAGE'
+          # Results
+
+          No survey results are published for this version of the tool yet.
+
+          The report on this page is built from a digest of a survey run,
+          committed as `docs/results/summary.json`. The last digest was
+          written by an earlier version and can no longer be read. A new one
+          comes from `vzc run`; see [Contributing](../contributing.md).
+          PAGE
+
       - name: Deploy docs
         run: uv run --group docs mkdocs gh-deploy --force --strict
         env:
