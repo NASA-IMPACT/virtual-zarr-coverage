@@ -89,7 +89,7 @@ def test_run_prefetch_happy_path(
     tmp_state_path: Path, tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.chdir(tmp_state_path.parent.parent)
-    monkeypatch.setenv("NASA_VZ_SURVEY_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("VZC_CACHE_DIR", str(tmp_path / "cache"))
     _seed_state(
         tmp_state_path,
         [
@@ -128,7 +128,7 @@ def test_run_prefetch_stops_at_cap_with_overshoot(
     tmp_state_path: Path, tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.chdir(tmp_state_path.parent.parent)
-    monkeypatch.setenv("NASA_VZ_SURVEY_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("VZC_CACHE_DIR", str(tmp_path / "cache"))
     """First collection finishes even if it crosses the cap; second is not entered."""
     _seed_state(
         tmp_state_path,
@@ -165,7 +165,7 @@ def test_run_prefetch_per_granule_failure_does_not_abort_collection(
     tmp_state_path: Path, tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.chdir(tmp_state_path.parent.parent)
-    monkeypatch.setenv("NASA_VZ_SURVEY_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("VZC_CACHE_DIR", str(tmp_path / "cache"))
     _seed_state(
         tmp_state_path,
         [
@@ -203,7 +203,7 @@ def test_run_prefetch_collection_filter_targets_one_collection(
     tmp_state_path: Path, tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.chdir(tmp_state_path.parent.parent)
-    monkeypatch.setenv("NASA_VZ_SURVEY_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("VZC_CACHE_DIR", str(tmp_path / "cache"))
     state = make_state(
         collections=[
             make_collection("C-ranked", popularity_rank=1, usage_score=999),
@@ -241,7 +241,7 @@ def test_run_prefetch_collection_filter_unknown_id_raises(
     tmp_state_path: Path, tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.chdir(tmp_state_path.parent.parent)
-    monkeypatch.setenv("NASA_VZ_SURVEY_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("VZC_CACHE_DIR", str(tmp_path / "cache"))
     state = make_state(
         collections=[make_collection("C-1", popularity_rank=1)],
         granules=[
@@ -264,7 +264,7 @@ def test_run_prefetch_requires_popularity_rank(
     tmp_state_path: Path, tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.chdir(tmp_state_path.parent.parent)
-    monkeypatch.setenv("NASA_VZ_SURVEY_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("VZC_CACHE_DIR", str(tmp_path / "cache"))
     state = make_state(
         collections=[make_collection("C-1")],  # no popularity_rank
         granules=[
@@ -285,7 +285,7 @@ def test_run_prefetch_is_idempotent_for_cached_granules(
     tmp_state_path: Path, tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.chdir(tmp_state_path.parent.parent)
-    monkeypatch.setenv("NASA_VZ_SURVEY_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("VZC_CACHE_DIR", str(tmp_path / "cache"))
     """A second prefetch run is a no-op on already-cached granules."""
     _seed_state(tmp_state_path, [("C-1", 1, [("G-a", "https://h/c1/a.nc", 100)])])
 
@@ -304,7 +304,7 @@ def test_run_prefetch_backfills_size_bytes_when_null(
     tmp_state_path: Path, tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.chdir(tmp_state_path.parent.parent)
-    monkeypatch.setenv("NASA_VZ_SURVEY_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("VZC_CACHE_DIR", str(tmp_path / "cache"))
     _seed_state(tmp_state_path, [("C-1", 1, [("G-a", "https://h/c1/a.nc", None)])])
 
     _patch_make_https_store(monkeypatch, {"c1/a.nc": b"x" * 250})
@@ -320,7 +320,7 @@ def test_run_prefetch_orders_by_popularity_rank(
     tmp_state_path: Path, tmp_path: Path, monkeypatch
 ) -> None:
     monkeypatch.chdir(tmp_state_path.parent.parent)
-    monkeypatch.setenv("NASA_VZ_SURVEY_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("VZC_CACHE_DIR", str(tmp_path / "cache"))
     state = make_state(
         collections=[
             make_collection("C-third", popularity_rank=3, usage_score=100),
@@ -380,7 +380,7 @@ def test_run_prefetch_max_granule_bytes_skips_oversize_collection(
 ) -> None:
     """Collections with any sampled granule above the per-granule cap are skipped wholesale."""
     monkeypatch.chdir(tmp_state_path.parent.parent)
-    monkeypatch.setenv("NASA_VZ_SURVEY_CACHE_DIR", str(tmp_path / "cache"))
+    monkeypatch.setenv("VZC_CACHE_DIR", str(tmp_path / "cache"))
     _seed_state(
         tmp_state_path,
         [

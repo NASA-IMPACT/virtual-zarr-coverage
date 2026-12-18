@@ -17,8 +17,9 @@ DMRPP_XML = """<?xml version="1.0" encoding="ISO-8859-1"?>
 <Dataset xmlns="http://xml.opendap.org/ns/DAP/4.0#"
          xmlns:dmrpp="http://xml.opendap.org/dap/dmrpp/1.0.0#"
          name="example">
+  <Dimension name="time" size="3"/>
   <Float32 name="temp">
-    <Dim name="time" size="3"/>
+    <Dim name="/time"/>
     <dmrpp:chunks compressionType="deflate">
       <dmrpp:chunk offset="0" nBytes="12"/>
     </dmrpp:chunks>
@@ -54,19 +55,39 @@ def make_zarr() -> None:
         shutil.rmtree(p)
     store = zarr.storage.LocalStore(str(p))
     root = zarr.create_group(store=store, zarr_format=3)
-    a = root.create_array("temp", shape=(3, 4), chunks=(3, 4), dtype="float32")
+    # dimension_names is required for xarray to determine variable dims, so
+    # without it the fixture can never pass the datasetability phase.
+    a = root.create_array(
+        "temp",
+        shape=(3, 4),
+        chunks=(3, 4),
+        dtype="float32",
+        dimension_names=["y", "x"],
+    )
     a[:] = np.arange(12, dtype="float32").reshape(3, 4)
 
 
 def make_netcdf3() -> None:
-    from scipy.io import netcdf_file
+    # Written byte by byte (classic format, CDF-1) so the fixture needs no
+    # netCDF-3 writer: scipy is no longer a dependency.
+    import struct
 
-    p = HERE / "classic.nc"
-    with netcdf_file(str(p), "w", version=1) as f:
-        f.createDimension("time", 5)
-        v = f.createVariable("temp", "f", ("time",))
-        v[:] = [1.0, 2.0, 3.0, 4.0, 5.0]
-        v.units = "K"
+    def name(text: str) -> bytes:
+        raw = text.encode()
+        return struct.pack(">i", len(raw)) + raw + b"\0" * (-len(raw) % 4)
+
+    values = [1.0, 2.0, 3.0, 4.0, 5.0]
+    header = b"CDF\x01" + struct.pack(">i", 0)  # magic, no records
+    header += struct.pack(">ii", 0x0A, 1) + name("time") + struct.pack(">i", 5)
+    header += struct.pack(">ii", 0, 0)  # no global attributes
+    units = struct.pack(">ii", 0x0C, 1) + name("units")
+    units += struct.pack(">ii", 2, 1) + b"K\0\0\0"  # NC_CHAR, one value
+    var = struct.pack(">ii", 0x0B, 1) + name("temp")
+    var += struct.pack(">ii", 1, 0) + units  # one dimension, id 0
+    var += struct.pack(">ii", 5, 4 * len(values))  # NC_FLOAT, size in bytes
+    begin = len(header) + len(var) + 4
+    data = struct.pack(f">{len(values)}f", *values)
+    (HERE / "classic.nc").write_bytes(header + var + struct.pack(">i", begin) + data)
 
 
 def make_geotiff() -> None:

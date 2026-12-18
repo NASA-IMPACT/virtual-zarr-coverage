@@ -180,6 +180,31 @@ def test_download_refuses_when_cap_would_blow(tmp_path: Path) -> None:
     assert not cache_layout_path(cache_dir, url).exists()
 
 
+def test_download_cleans_tmp_on_non_oserror_stream_failure(tmp_path: Path) -> None:
+    """obstore's stream errors are not OSError; the partial .tmp must still go.
+
+    Orphaned .tmp files are excluded from cache_size(), so the cap would
+    never reclaim them.
+    """
+    cache_dir = tmp_path / "cache"
+    url = "https://x.example/broken.nc"
+
+    class _BrokenStream:
+        def stream(self, min_chunk_size: int = 0):
+            yield b"partial"
+            raise RuntimeError("obstore stream error")
+
+    fake_store = MagicMock()
+    fake_store.head.side_effect = RuntimeError("no head")
+    fake_store.get.return_value = _BrokenStream()
+
+    with pytest.raises(RuntimeError, match="stream error"):
+        download_url_to_cache(store=fake_store, url=url, cache_dir=cache_dir)
+
+    assert not cache_layout_path(cache_dir, url).exists()
+    assert not list(cache_dir.rglob("*.tmp"))
+
+
 def test_download_tolerates_head_failure(tmp_path: Path) -> None:
     """HTTPS endpoints that reject HEAD or omit Content-Length should still
     succeed via GET."""

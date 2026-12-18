@@ -46,6 +46,16 @@ Terms used throughout this site, the report, and the design docs. Headings are a
 
 **DMR++.** OPeNDAP's serialized data-access metadata, a sidecar XML (typically `<file>.dmrpp` next to the data file in S3) that VirtualiZarr can use as a fast manifest source. The survey records `collections.has_cloud_opendap` (UMM-S association with cloud Hyrax) and `granules.dmrpp_granule_url` (constructed `https_url + ".dmrpp"`).
 
+**Difference.** One way a collection's sampled granules disagree (a codec change, per-granule time units, a chunk-shape change). Phase 5 lists every difference it finds. A *silent* difference does not stop a combine, so the cubability verdict alone does not show it.
+
+**Read check.** Optional step of `attempt` (`--read-check`, with `--access external`): read every variable of a granule through the virtual store and compare it with the cached file. The only part of the survey that fetches chunk data.
+
+**Readiness.** Where a collection stands given every feature it requires: ready as is, ready with released settings, needs a review, blocked on a feature, or not assessed.
+
+**Remedy tier.** What it would take to read granules that differ as one array: `NO_DIFFERENCE`, `BUILD_OPTION` (released tools, built a particular way), `NEEDS_REVIEW` (a units difference someone who knows the product has to judge), `PROTOTYPE` (only with unreleased codecs or store features), `NO_KNOWN_ROUTE`. A collection's tier is that of its hardest difference. See [Differences and remedy tiers](design/architecture.md#differences-and-remedy-tiers).
+
+**Feature.** One capability a collection requires before its granules read as one collection: a parser for its format, a codec chain that changes between granules, a units string that changes. Each has a status (released, needs review, prototype, missing, none known, not assessed). The report leads with how many collections need each feature. See [Features](design/architecture.md#features).
+
 **Fingerprint.** A small JSON blob describing the structural shape of a virtual dataset (dims, dtypes, coordinate spans). Phase 5 compares fingerprints across granules of a collection.
 
 **ManifestStore.** VirtualiZarr's intermediate representation: a Zarr-shaped store backed by a manifest of byte ranges into source files. Output of Phase 3.

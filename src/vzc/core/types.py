@@ -9,7 +9,7 @@ verdicts, and per-granule structural fingerprints used by Cubability.
 from __future__ import annotations
 
 from datetime import datetime
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 
 class PendingGranule(TypedDict):
@@ -21,6 +21,8 @@ class PendingGranule(TypedDict):
     daac: str | None
     provider: str | None
     format_family: str | None
+    # The collection's own S3 credentials endpoint from CMR, when it has one.
+    s3_credentials_endpoint: NotRequired[str | None]
 
 
 class VerdictRow(TypedDict):
@@ -35,6 +37,11 @@ class VerdictRow(TypedDict):
     """
 
     concept_id: str
+    # Name and archive size from CMR, for readable and weighted reporting.
+    # Absent on rows from digests written before they were carried.
+    short_name: NotRequired[str | None]
+    version: NotRequired[str | None]
+    num_granules: NotRequired[int | None]
     daac: str | None
     format_family: str | None
     skip_reason: str | None
@@ -53,6 +60,20 @@ class VarInfo(TypedDict):
     chunks: list[int]
     fill_value: str | None
     codecs: list[str]
+    # Attributes a CF decoder reads (units, calendar, scale_factor, add_offset,
+    # _FillValue, missing_value), as strings. Absent on fingerprints recorded
+    # before these were captured.
+    decode_attrs: NotRequired[dict[str, str]]
+    # Fill value of the stored array (the HDF5 or Zarr one, not CF's).
+    storage_fill_value: NotRequired[str | None]
+    # Attributes that say what the variable is (long_name, standard_name,
+    # valid range). Not compared; kept as evidence for reviewing a units
+    # difference.
+    descriptive_attrs: NotRequired[dict[str, str]]
+    # Digest of the codec chain including its parameters.
+    codec_config: NotRequired[str]
+    # True when the chunk manifest has chunks with no reference.
+    unwritten_chunks: NotRequired[bool]
 
 
 class CoordInfo(TypedDict):
@@ -64,6 +85,8 @@ class CoordInfo(TypedDict):
     values_hash: str
     min: str | int | float | None
     max: str | int | float | None
+    decode_attrs: NotRequired[dict[str, str]]
+    descriptive_attrs: NotRequired[dict[str, str]]
 
 
 class Fingerprint(TypedDict):
@@ -84,3 +107,6 @@ class SampleCollection(TypedDict):
     daac: str | None
     skip_reason: str | None
     has_cloud_opendap: bool
+    # The collection's format family, used to pick the data file among a
+    # granule's links when it has several.
+    format_family: NotRequired[str | None]

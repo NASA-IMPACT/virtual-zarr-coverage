@@ -21,6 +21,7 @@ nav:
   - Design:
       - design/architecture.md
       - design/taxonomy.md
+      - design/cost.md
   - API Reference:
       - api/discover.md
       - api/sample.md

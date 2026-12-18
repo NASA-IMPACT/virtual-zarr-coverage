@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import os
+
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
@@ -10,6 +12,7 @@ import pytest
 
 from vzc.pipeline._attempt import (
     AttemptResult,
+    ConsecutiveForbiddenError,
     attempt_one,
     dispatch_parser,
     ResultWriter,
@@ -60,11 +63,31 @@ def test_dispatch_parser_maps_known_families():
     assert type(geotiff_parser).__name__ == "VirtualTIFF"
 
 
-def test_dispatch_parser_returns_none_for_unsupported():
-    assert dispatch_parser(FormatFamily.HDF4) is None
+def test_dispatch_parser_reads_hdf4_with_the_hdf4_parser():
+    assert type(dispatch_parser(FormatFamily.HDF4)).__name__ == "HDF4Parser"
 
 
-def test_attempt_one_records_no_parser():
+def test_every_format_family_has_a_parser():
+    for family in FormatFamily:
+        assert dispatch_parser(family) is not None, family
+
+
+def test_hdf4_parser_is_given_fsspec_options_when_supplied():
+    """The HDF4 parser opens the file with fsspec, not through the registry."""
+    options = {"key": "k", "secret": "s", "token": "t"}
+    parser = dispatch_parser(FormatFamily.HDF4, fsspec_storage_options=options)
+    assert parser.reader_options == {"storage_options": options}
+
+
+def test_fsspec_options_are_ignored_for_parsers_that_use_the_registry():
+    parser = dispatch_parser(FormatFamily.NETCDF4, fsspec_storage_options={"key": "k"})
+    assert type(parser).__name__ == "HDFParser"
+
+
+def test_attempt_one_records_no_parser(monkeypatch):
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.dispatch_parser", lambda family, **_: None
+    )
     result = attempt_one(
         url="s3://bucket/file.hdf",
         family=FormatFamily.HDF4,
@@ -77,6 +100,114 @@ def test_attempt_one_records_no_parser():
     assert result.parse_error_type == "NoParserAvailable"
     assert result.parser is None
     assert result.timed_out is False
+
+
+def _recording_parser(monkeypatch, manifest_store):
+    """Replace the dispatched parser with one that records how it was called."""
+    calls = {}
+
+    def parser(url, registry):
+        calls["url"] = url
+        calls["registry"] = registry
+        return manifest_store
+
+    def dispatch(family, **kwargs):
+        calls["dispatch_kwargs"] = kwargs
+        return parser
+
+    monkeypatch.setattr("vzc.pipeline._attempt.dispatch_parser", dispatch)
+    return calls
+
+
+def test_hdf4_is_parsed_from_the_cached_file_in_external_mode(tmp_path, monkeypatch):
+    """fsspec cannot read through the cache store, so the parser is pointed at
+    the cached file itself."""
+    from vzc.pipeline._stores import ReadOnlyCacheStore, cache_layout_path
+
+    url = "https://example.test/bucket/a.hdf"
+    cached = cache_layout_path(tmp_path, url)
+    cached.parent.mkdir(parents=True)
+    cached.write_bytes(b"not really hdf4")
+    store = ReadOnlyCacheStore(prefix="https://example.test", cache_dir=tmp_path)
+    calls = _recording_parser(monkeypatch, MagicMock(name="ManifestStore"))
+
+    attempt_one(url=url, family=FormatFamily.HDF4, store=store, timeout_s=5)
+
+    assert calls["url"] == cached.as_uri()
+    resolved_store, _ = calls["registry"].resolve(cached.as_uri())
+    assert type(resolved_store).__name__ == "LocalStore"
+
+
+def test_other_formats_are_still_parsed_through_the_cache_store(tmp_path, monkeypatch):
+    from vzc.pipeline._stores import ReadOnlyCacheStore
+
+    url = "https://example.test/bucket/a.nc"
+    store = ReadOnlyCacheStore(prefix="https://example.test", cache_dir=tmp_path)
+    calls = _recording_parser(monkeypatch, MagicMock(name="ManifestStore"))
+
+    attempt_one(url=url, family=FormatFamily.NETCDF4, store=store, timeout_s=5)
+
+    assert calls["url"] == url
+
+
+def test_fsspec_options_reach_the_dispatched_parser(monkeypatch):
+    calls = _recording_parser(monkeypatch, MagicMock(name="ManifestStore"))
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt._build_registry", lambda store, url: object()
+    )
+
+    attempt_one(
+        url="s3://bucket/a.hdf",
+        family=FormatFamily.HDF4,
+        store=object(),
+        timeout_s=5,
+        fsspec_storage_options={"key": "k"},
+    )
+
+    assert calls["dispatch_kwargs"]["fsspec_storage_options"] == {"key": "k"}
+
+
+def _attempt_with_dataset(monkeypatch, dataset, datatree=None):
+    manifest_store = MagicMock(name="ManifestStore")
+    manifest_store.to_virtual_dataset.return_value = dataset
+    manifest_store.to_virtual_datatree.return_value = (
+        datatree if datatree is not None else MagicMock(name="DataTree")
+    )
+    _recording_parser(monkeypatch, manifest_store)
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt._build_registry", lambda store, url: object()
+    )
+    return attempt_one(
+        url="s3://bucket/a.nc", family=FormatFamily.NETCDF4, store=object(), timeout_s=5
+    )
+
+
+def test_a_dataset_with_no_variables_is_not_a_success(monkeypatch):
+    """An HDF4 file can 'open' with nothing in it; that is not a pass."""
+    import xarray as xr
+
+    result = _attempt_with_dataset(monkeypatch, xr.Dataset(), xr.DataTree())
+
+    assert result.parse_success is True
+    assert result.dataset_success is False
+    assert result.dataset_error_type == "EmptyDataset"
+    assert result.datatree_success is False
+    assert result.datatree_error_type == "EmptyDataTree"
+    assert result.success is False
+    assert result.fingerprint is None
+
+
+def test_a_tree_with_variables_only_in_a_child_group_is_a_success(monkeypatch):
+    import xarray as xr
+
+    tree = xr.DataTree.from_dict(
+        {"/": xr.Dataset(), "/science": xr.Dataset({"a": ("x", [1, 2])})}
+    )
+    result = _attempt_with_dataset(monkeypatch, xr.Dataset(), tree)
+
+    assert result.dataset_success is False
+    assert result.datatree_success is True
+    assert result.success is True
 
 
 def test_attempt_one_success(monkeypatch):
@@ -352,6 +483,9 @@ def test_run_attempt_resumes(tmp_state_path: Path, tmp_results_dir: Path, monkey
     cols["timed_out_phase"].append(None)
     cols["duration_s"].append(0.2)
     cols["fingerprint"].append(None)
+    for name in cols:
+        if name.startswith("read_"):
+            cols[name].append(None)
     pq.write_table(pa.table(cols, schema=_SCHEMA), shard_dir / "part-0000.parquet")
 
     attempts = []
@@ -423,7 +557,7 @@ def test_run_attempt_aborts_on_consecutive_forbidden(
         lambda self, *, provider, url: object(),
     )
 
-    with pytest.raises(SystemExit) as exc_info:
+    with pytest.raises(ConsecutiveForbiddenError) as exc_info:
         _run_attempt(
             load_state(tmp_state_path),
             access="direct",
@@ -677,7 +811,7 @@ def test_attempt_one_threads_override_through(monkeypatch) -> None:
     monkeypatch.setattr(
         attempt_mod,
         "dispatch_parser",
-        lambda fam, kwargs=None: FakeParser(**(kwargs or {})),
+        lambda fam, kwargs=None, **_: FakeParser(**(kwargs or {})),
     )
     monkeypatch.setattr(attempt_mod, "_build_registry", lambda store, url: object())
 
@@ -724,7 +858,7 @@ def test_attempt_one_skip_dataset_skips_phase(monkeypatch) -> None:
     monkeypatch.setattr(
         attempt_mod,
         "dispatch_parser",
-        lambda fam, kwargs=None: FakeParser(**(kwargs or {})),
+        lambda fam, kwargs=None, **_: FakeParser(**(kwargs or {})),
     )
     monkeypatch.setattr(attempt_mod, "_build_registry", lambda store, url: object())
 
@@ -737,9 +871,153 @@ def test_attempt_one_skip_dataset_skips_phase(monkeypatch) -> None:
     )
     assert result.parse_success
     assert result.dataset_success is None
+    # The skip is explicitly marked so downstream can tell "operator skipped"
+    # from "not attempted because parse failed" (both have success=None).
+    assert result.dataset_error_type == "SkippedByOverride"
+    assert result.dataset_error_message == "phase skipped by collection override"
     assert result.datatree_success is True
     assert result.success is True
     assert result.override_applied is True
+
+
+def test_attempt_one_fingerprint_hang_times_out_within_budget(monkeypatch):
+    """Fingerprint extraction does live store I/O; it must respect the budget.
+
+    All three survey phases succeed, so the row is a success — but the hung
+    fingerprint is recorded via timed_out/timed_out_phase and the row carries
+    no fingerprint.
+    """
+    import threading
+
+    release = threading.Event()
+
+    class FakeMS:
+        def to_virtual_dataset(self, **kw):
+            return object()
+
+        def to_virtual_datatree(self, **kw):
+            return object()
+
+    class FakeParser:
+        def __call__(self, *, url, registry):
+            return FakeMS()
+
+    def hanging_fingerprint(ds):
+        release.wait(timeout=10)
+        raise RuntimeError("released after timeout")
+
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.dispatch_parser", lambda fam, **_: FakeParser()
+    )
+    monkeypatch.setattr("vzc.pipeline._attempt._build_registry", lambda s, u: object())
+    monkeypatch.setattr(
+        "vzc.pipeline._cubability.extract_fingerprint", hanging_fingerprint
+    )
+
+    result = attempt_one(
+        url="s3://bucket/file.nc",
+        family=FormatFamily.NETCDF4,
+        store=object(),
+        timeout_s=1,
+    )
+    release.set()
+
+    assert result.parse_success is True
+    assert result.dataset_success is True
+    assert result.datatree_success is True
+    assert result.success is True
+    assert result.timed_out is True
+    assert result.timed_out_phase == "fingerprint"
+    assert result.fingerprint is None
+
+
+def test_attempt_one_timeout_logs_leaked_worker(monkeypatch, caplog):
+    import logging
+    import threading
+
+    release = threading.Event()
+
+    class SlowParser:
+        def __call__(self, *, url, registry):
+            release.wait(timeout=10)
+            return MagicMock()
+
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.dispatch_parser", lambda fam, **_: SlowParser()
+    )
+    monkeypatch.setattr("vzc.pipeline._attempt._build_registry", lambda s, u: object())
+
+    with caplog.at_level(logging.WARNING, logger="vzc.pipeline._attempt"):
+        result = attempt_one(
+            url="s3://bucket/slow.nc",
+            family=FormatFamily.NETCDF4,
+            store=object(),
+            timeout_s=1,
+        )
+    release.set()
+
+    assert result.timed_out is True
+    assert any("leaked worker thread" in r.message for r in caplog.records)
+
+
+def test_attempt_one_timeout_result_immune_to_late_worker_writes(monkeypatch):
+    """A worker that outlives the timeout must not mutate the returned row.
+
+    The daemon worker keeps running after `attempt_one` returns on timeout.
+    Because `ResultWriter` buffers the `AttemptResult` object until flush, any
+    late worker write would corrupt the Parquet log (e.g. `parse_success=True`
+    alongside `parse_error_type="TimeoutError"`).
+    """
+    import threading
+    import time
+
+    release = threading.Event()
+    worker_finished = threading.Event()
+
+    class FakeMS:
+        def to_virtual_dataset(self, **kw):
+            return object()
+
+        def to_virtual_datatree(self, **kw):
+            worker_finished.set()
+            return object()
+
+    class SlowParser:
+        def __call__(self, *, url, registry):
+            release.wait(timeout=10)
+            return FakeMS()
+
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.dispatch_parser", lambda fam, **_: SlowParser()
+    )
+    monkeypatch.setattr("vzc.pipeline._attempt._build_registry", lambda s, u: object())
+
+    result = attempt_one(
+        url="s3://bucket/file.nc",
+        family=FormatFamily.NETCDF4,
+        store=object(),
+        timeout_s=1,
+    )
+
+    assert result.timed_out is True
+    assert result.timed_out_phase == "parse"
+    assert result.parse_success is False
+    assert result.parse_error_type == "TimeoutError"
+    assert result.success is False
+
+    # Un-hang the worker and let it run all phases to completion, then check
+    # the already-returned row was not retroactively mutated.
+    release.set()
+    assert worker_finished.wait(timeout=5)
+    time.sleep(0.2)
+
+    assert result.parse_success is False
+    assert result.parse_error_type == "TimeoutError"
+    assert result.dataset_success is None
+    assert result.datatree_success is None
+    assert result.timed_out is True
+    assert result.success is False
+    assert result.fingerprint is None
 
 
 # ---------------------------------------------------------------------------
@@ -840,3 +1118,331 @@ def test_run_attempt_external_requires_cache_dir(tmp_path: Path) -> None:
             timeout_s=60,
             skip_override_validation=True,
         )
+
+
+@pytest.mark.skipif(
+    not os.environ.get("VZC_HDF4_SAMPLE"),
+    reason="set VZC_HDF4_SAMPLE to a local HDF4 file to run the real parser",
+)
+def test_a_real_hdf4_file_goes_through_attempt_from_the_cache(tmp_path):
+    """No HDF4 file is committed here; point VZC_HDF4_SAMPLE at one to check
+    the wiring end to end (parser, cached-file path, fingerprint)."""
+    import shutil
+
+    from vzc.pipeline._stores import ReadOnlyCacheStore, cache_layout_path
+
+    url = "https://example.test/bucket/sample.hdf"
+    cached = cache_layout_path(tmp_path, url)
+    cached.parent.mkdir(parents=True)
+    shutil.copy(os.environ["VZC_HDF4_SAMPLE"], cached)
+    store = ReadOnlyCacheStore(prefix="https://example.test", cache_dir=tmp_path)
+
+    result = attempt_one(url=url, family=FormatFamily.HDF4, store=store, timeout_s=60)
+
+    assert result.parser == "HDF4Parser"
+    assert result.parse_success is True, result.parse_error_message
+    assert result.dataset_success is True, result.dataset_error_message
+    assert result.fingerprint
+
+
+# --- The collection's own S3 credentials endpoint ---------------------------
+
+
+def test_the_credentials_endpoint_is_read_from_the_collection_record():
+    from tests.conftest import make_collection
+    from vzc.pipeline._attempt import s3_credentials_endpoint
+
+    collection = make_collection("C1")
+    collection.umm_json = {
+        "umm": {
+            "DirectDistributionInformation": {
+                "S3CredentialsAPIEndpoint": "https://archive.swot.example/s3credentials"
+            }
+        }
+    }
+    assert (
+        s3_credentials_endpoint(collection)
+        == "https://archive.swot.example/s3credentials"
+    )
+
+
+@pytest.mark.parametrize(
+    "umm_json",
+    [
+        None,
+        {},
+        {"umm": {}},
+        {"umm": {"DirectDistributionInformation": {}}},
+        # A placeholder some records carry; not a URL to send credentials to.
+        {
+            "umm": {
+                "DirectDistributionInformation": {
+                    "S3CredentialsAPIEndpoint": "www.testexample.com"
+                }
+            }
+        },
+    ],
+)
+def test_a_missing_or_unusable_endpoint_reads_as_none(umm_json):
+    from tests.conftest import make_collection
+    from vzc.pipeline._attempt import s3_credentials_endpoint
+
+    collection = make_collection("C1")
+    collection.umm_json = umm_json
+    assert s3_credentials_endpoint(collection) is None
+
+
+def test_a_granule_attempt_asks_for_its_collections_credentials(monkeypatch):
+    from vzc.pipeline._attempt import GranuleInfo, SingleGranuleAttempt
+
+    asked = {}
+
+    class FakeCache:
+        def get_store(self, *, provider, url, credentials_endpoint=None):
+            asked["store"] = credentials_endpoint
+            return object()
+
+        def fsspec_s3_options(self, provider, credentials_endpoint=None, url=None):
+            asked["fsspec"] = credentials_endpoint
+            return None
+
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.attempt_one", lambda **kwargs: "attempted"
+    )
+    SingleGranuleAttempt(
+        granule=GranuleInfo(
+            url="s3://podaac-swot/a.hdf",
+            family=FormatFamily.HDF4,
+            provider="POCLOUD",
+            s3_credentials_endpoint="https://archive.swot.example/s3credentials",
+        ),
+        cache=FakeCache(),
+    ).run()
+
+    assert asked == {
+        "store": "https://archive.swot.example/s3credentials",
+        "fsspec": "https://archive.swot.example/s3credentials",
+    }
+
+
+def test_the_endpoint_kept_on_the_collection_is_used_without_the_cmr_record():
+    """A locked sample keeps the collection row and drops the CMR record."""
+    from tests.conftest import make_collection
+    from vzc.pipeline._attempt import s3_credentials_endpoint
+
+    collection = make_collection("C1")
+    collection.umm_json = None
+    collection.s3_credentials_endpoint = "https://archive.swot.example/s3credentials"
+    assert (
+        s3_credentials_endpoint(collection)
+        == "https://archive.swot.example/s3credentials"
+    )
+
+
+def test_pending_granules_carry_their_collections_endpoint(tmp_path):
+    from datetime import datetime, timezone
+
+    from tests.conftest import make_collection, make_granule, make_state
+    from vzc.pipeline._attempt import _pending_attempts
+
+    collection = make_collection("C1", provider="POCLOUD")
+    collection.s3_credentials_endpoint = "https://archive.swot.example/s3credentials"
+    state = make_state(
+        collections=[collection],
+        granules=[
+            make_granule("C1", "G1", sampled_at=datetime.now(timezone.utc)),
+        ],
+    )
+    (row,) = _pending_attempts(state, "direct", tmp_path)
+    assert row["s3_credentials_endpoint"] == (
+        "https://archive.swot.example/s3credentials"
+    )
+
+
+# --- HDF4 from a live store: fetch whole, then parse locally -----------------
+
+
+class _LiveStore:
+    """A store that serves one object's bytes, like an S3Store would."""
+
+    def __init__(self, payload: bytes) -> None:
+        self.payload = payload
+        self.requested: list[str] = []
+
+    def get(self, path):
+        self.requested.append(path)
+        payload = self.payload
+
+        class Result:
+            def stream(self, min_chunk_size=None):
+                yield payload[:4]
+                yield payload[4:]
+
+        return Result()
+
+
+def test_hdf4_from_a_live_store_is_fetched_whole_and_parsed_locally(monkeypatch):
+    """The HDF4 parser makes many small requests; one MOD09GA granule took
+    54 s through S3 and another passed 180 s. A whole-file fetch in region
+    takes about a second."""
+    seen = {}
+
+    def parser(url, registry):
+        from urllib.parse import urlparse
+
+        local = urlparse(url).path
+        seen["url"] = url
+        seen["bytes"] = open(local, "rb").read()
+        seen["path"] = local
+        return MagicMock(name="ManifestStore")
+
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.dispatch_parser", lambda family, **_: parser
+    )
+    store = _LiveStore(b"HDF4 bytes here")
+
+    result = attempt_one(
+        url="s3://bucket/dir/a.hdf", family=FormatFamily.HDF4, store=store, timeout_s=5
+    )
+
+    assert store.requested == ["dir/a.hdf"]
+    assert seen["url"].startswith("file://")
+    assert seen["bytes"] == b"HDF4 bytes here"
+    assert result.parse_success is True
+    assert not os.path.exists(seen["path"]), "the local copy is removed afterwards"
+
+
+def test_a_failed_whole_file_fetch_is_recorded_as_a_parse_failure(monkeypatch):
+    class Refusing:
+        def get(self, path):
+            raise PermissionError("403 Forbidden")
+
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.dispatch_parser", lambda family, **_: MagicMock()
+    )
+    result = attempt_one(
+        url="s3://bucket/a.hdf", family=FormatFamily.HDF4, store=Refusing(), timeout_s=5
+    )
+    assert result.parse_success is False
+    assert result.parse_error_type == "PermissionError"
+    assert "403" in result.parse_error_message
+
+
+def test_other_formats_from_a_live_store_are_not_fetched_whole(monkeypatch):
+    store = _LiveStore(b"x")
+    calls = _recording_parser(monkeypatch, MagicMock(name="ManifestStore"))
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt._build_registry", lambda store, url: object()
+    )
+    attempt_one(
+        url="s3://bucket/a.nc", family=FormatFamily.NETCDF4, store=store, timeout_s=5
+    )
+    assert store.requested == []
+    assert calls["url"] == "s3://bucket/a.nc"
+
+
+# --- The parser follows the file, not only the collection's declared format ---
+
+
+def _pending_family(tmp_path, *, collection_family: str, url: str) -> str:
+    from datetime import datetime, timezone
+
+    from tests.conftest import make_collection, make_granule, make_state
+    from vzc.pipeline._attempt import _pending_attempts
+
+    state = make_state(
+        collections=[make_collection("C1", format_family=collection_family)],
+        granules=[
+            make_granule("C1", "G1", s3_url=url, sampled_at=datetime.now(timezone.utc))
+        ],
+    )
+    (row,) = _pending_attempts(state, "direct", tmp_path)
+    return row["format_family"]
+
+
+def test_a_geotiff_in_a_collection_declared_hdf5_is_read_as_geotiff(tmp_path):
+    """OPERA RTC: CMR says HDF5, the data file is a GeoTIFF."""
+    family = _pending_family(tmp_path, collection_family="HDF5", url="s3://b/G1_VH.tif")
+    assert family == "GeoTIFF"
+
+
+def test_netcdf4_and_hdf5_keep_the_collections_family(tmp_path):
+    """A .h5 file in a netCDF-4 collection is not a change of parser."""
+    family = _pending_family(tmp_path, collection_family="NetCDF4", url="s3://b/G1.h5")
+    assert family == "NetCDF4"
+
+
+def test_a_file_with_no_known_extension_keeps_the_collections_family(tmp_path):
+    family = _pending_family(tmp_path, collection_family="HDF4", url="s3://b/G1.dat")
+    assert family == "HDF4"
+
+
+# --- GeoTIFF: the full-resolution image, not its overviews -------------------
+
+
+def test_geotiff_is_read_at_full_resolution_by_default():
+    """A COG holds reduced-resolution overviews beside the image. Read flat,
+    they share dimension names at different sizes and nothing opens."""
+    assert dispatch_parser(FormatFamily.GEOTIFF)._ifd == 0
+
+
+def test_an_override_can_choose_another_image_in_a_geotiff():
+    assert dispatch_parser(FormatFamily.GEOTIFF, kwargs={"ifd": 2})._ifd == 2
+    assert dispatch_parser(FormatFamily.GEOTIFF, kwargs={"ifd": None})._ifd is None
+
+
+# --- Archived objects are not read --------------------------------------------
+
+
+class _DirectCache:
+    """A direct-mode cache double that has credentials to offer."""
+
+    def get_store(self, *, provider, url, credentials_endpoint=None):
+        return object()
+
+    def fsspec_s3_options(self, provider, credentials_endpoint=None, url=None):
+        return {"key": "k", "secret": "s", "token": "t"}
+
+
+def _attempt_through_cache(monkeypatch, archive_status):
+    from vzc.pipeline._attempt import GranuleInfo, SingleGranuleAttempt
+
+    read = {"n": 0}
+
+    def fake_attempt_one(**kwargs):
+        read["n"] += 1
+        return "attempted"
+
+    monkeypatch.setattr("vzc.pipeline._attempt.attempt_one", fake_attempt_one)
+    monkeypatch.setattr(
+        "vzc.pipeline._attempt.s3_archive_status", lambda url, options: archive_status
+    )
+    result = SingleGranuleAttempt(
+        granule=GranuleInfo(
+            url="s3://bucket/a.nc",
+            family=FormatFamily.NETCDF4,
+            collection_concept_id="C1",
+            granule_concept_id="G1",
+            daac="D",
+            provider="P",
+        ),
+        cache=_DirectCache(),
+    ).run()
+    return result, read["n"]
+
+
+def test_a_granule_in_an_archive_tier_is_recorded_and_not_read(monkeypatch):
+    result, reads = _attempt_through_cache(monkeypatch, "DEEP_ARCHIVE_ACCESS")
+    assert reads == 0
+    assert result.parse_success is False
+    assert result.parse_error_type == "ArchivedObject"
+    assert "DEEP_ARCHIVE_ACCESS" in result.parse_error_message
+    assert result.collection_concept_id == "C1"
+    assert result.granule_concept_id == "G1"
+    assert result.format_family == "NetCDF4"
+
+
+def test_a_granule_not_in_an_archive_tier_is_read_as_usual(monkeypatch):
+    result, reads = _attempt_through_cache(monkeypatch, None)
+    assert reads == 1
+    assert result == "attempted"

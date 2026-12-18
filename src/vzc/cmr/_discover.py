@@ -70,6 +70,15 @@ def _first_temporal(coll: dict[str, Any]) -> tuple[str | None, str | None]:
     return None, None
 
 
+def _s3_credentials_endpoint(umm: dict[str, Any]) -> str | None:
+    """CMR's S3 credentials endpoint for the collection, if it is an HTTPS URL."""
+    info = umm.get("DirectDistributionInformation") or {}
+    endpoint = info.get("S3CredentialsAPIEndpoint")
+    if isinstance(endpoint, str) and endpoint.startswith("https://"):
+        return endpoint
+    return None
+
+
 def collection_row_from_umm(coll: dict[str, Any]) -> CollectionRow:
     """Extract a :class:`CollectionRow` from a CMR UMM-JSON dict."""
     meta = coll.get("meta", {})
@@ -110,6 +119,7 @@ def collection_row_from_umm(coll: dict[str, Any]) -> CollectionRow:
         processing_level=processing_level,
         skip_reason=skip_reason,
         has_cloud_opendap=has_opendap,
+        s3_credentials_endpoint=_s3_credentials_endpoint(umm),
         popularity_rank=None,
         usage_score=None,
         discovered_at=datetime.now(timezone.utc).isoformat(),

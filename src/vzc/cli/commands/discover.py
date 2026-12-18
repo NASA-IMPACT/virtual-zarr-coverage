@@ -155,24 +155,22 @@ def register(group: click.Group) -> None:
                 click.echo(_short_names_summary(matches))
         else:
             if matches is None:
-                n = _discover(
+                _discover(
                     limit=limit,
                     top=top,
                     top_per_provider=top_per_provider,
                 )
-            else:
-                n = len(rows)
-            # Re-load to render the listing if requested.
+            # Re-load to render the summary and (if requested) the listing.
+            # The summary reports whole-state counts only — mixing the
+            # this-run row count with whole-state breakdowns produced
+            # incoherent lines like "discover: 5 collections (120 array-like,
+            # 30 skipped ...)".
+            from vzc.cli._summaries import _discover_summary
             from vzc.state._io import load_state
             from vzc._config import DEFAULT_STATE_PATH
 
             state = load_state(DEFAULT_STATE_PATH)
-            skipped = sum(1 for c in state.collections if c.skip_reason)
-            array_like = len(state.collections) - skipped
-            click.echo(
-                f"discover: {n} collections "
-                f"({array_like} array-like, {skipped} skipped as non-array format)"
-            )
+            click.echo(_discover_summary(DEFAULT_STATE_PATH))
             if matches is not None:
                 click.echo(_short_names_summary(matches))
             if list_mode == "none":

@@ -30,6 +30,7 @@ from vzc._config import (
     DEFAULT_HISTORY_DIR,
     DEFAULT_LOCKED_SAMPLE,
     DEFAULT_PYPROJECT,
+    DEFAULT_TIMEOUT_S,
     cache_dir as _cache_dir,
 )
 
@@ -145,12 +146,20 @@ def _run(
         cache_dir = _cache_dir()
 
     history_summary = history_dir / f"{slug}.summary.json"
+    # load_state returns an empty state for a missing file (so `discover` can
+    # start from scratch) — for a snapshot that would silently produce an
+    # empty history digest, so a missing locked sample must be an error.
+    if not locked_sample_path.exists():
+        raise SnapshotError(
+            f"locked sample not found: {locked_sample_path}. A snapshot runs "
+            "against a committed locked sample; check the path."
+        )
     state = load_state(locked_sample_path)
 
     _run_attempt(
         state,
         access=access,
-        timeout_s=60,
+        timeout_s=DEFAULT_TIMEOUT_S,
         results_dir=results_dir,
         cache_dir=cache_dir,
         skip_override_validation=True,

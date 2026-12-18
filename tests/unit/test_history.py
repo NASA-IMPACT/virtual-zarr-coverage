@@ -246,6 +246,108 @@ def test_history_feature_introductions_list(tmp_path: Path) -> None:
     assert "ManifestStore.to_virtual_datatree" in text
 
 
+def test_intros_in_range_filters_markers_outside_snapshot_range(tmp_path: Path) -> None:
+    """Intro markers outside the plotted snapshot range must be dropped:
+    drawing them would extend the time axis (previously, on a categorical
+    axis, they appeared as a phantom category at the right edge)."""
+    from datetime import date
+
+    from vzc.render._history import _intros_in_range
+    from vzc.render._intros import FeatureIntroduction
+
+    def _intro(d: date) -> FeatureIntroduction:
+        return FeatureIntroduction(
+            key=f"f-{d.isoformat()}",
+            phases=["parse"],
+            first_in_vz="2.0.0",
+            introduced=d,
+            description="",
+        )
+
+    before = _intro(date(2026, 1, 1))
+    inside = _intro(date(2026, 3, 15))
+    at_edge = _intro(date(2026, 4, 1))
+    after = _intro(date(2027, 1, 1))
+
+    kept = _intros_in_range(
+        [before, inside, at_edge, after], ["2026-02-15", "2026-04-01"]
+    )
+    assert kept == [inside, at_edge]
+
+    assert _intros_in_range([inside], []) == []
+
+
+def test_history_funnel_intro_markers_in_html_and_png(tmp_path: Path) -> None:
+    """An in-range intro must mark both the interactive HTML and the PNG;
+    an out-of-range intro must render neither (and not distort the axis)."""
+    history_dir = tmp_path / "history"
+    history_dir.mkdir()
+    for date_, dataset_v in (("2026-02-15", "all_fail"), ("2026-04-01", "all_pass")):
+        s = _summary(date_)
+        s["verdicts"] = [
+            {
+                "concept_id": "C1-T",
+                "daac": "X",
+                "format_family": "NetCDF4",
+                "skip_reason": None,
+                "parse_verdict": "all_pass",
+                "dataset_verdict": dataset_v,
+                "datatree_verdict": dataset_v,
+                "top_bucket": "",
+            }
+        ]
+        (history_dir / f"{date_}.summary.json").write_text(json.dumps(s))
+
+    intros_path = tmp_path / "intros.toml"
+    intros_path.write_text(
+        "[in_range]\n"
+        'phases = ["dataset"]\n'
+        'first_in_vz = "2.0.0"\n'
+        'introduced = "2026-03-15"\n'
+        'description = "in range"\n'
+        "\n"
+        "[out_of_range]\n"
+        'phases = ["parse"]\n'
+        'first_in_vz = "9.9.9"\n'
+        'introduced = "2027-01-01"\n'
+        'description = "after the last snapshot"\n'
+    )
+
+    out = tmp_path / "history.md"
+    run_history(history_dir, out, intros_path=intros_path)
+
+    figures = out.parent / "history" / "figures"
+    assert (figures / "funnel_over_time.png").exists()
+    html = (figures / "funnel_over_time.html").read_text()
+    # holoviews renders VLine markers as bokeh Span models; only the
+    # in-range intro must have produced one.
+    assert '"name":"Span"' in html or '"type":"Span"' in html
+    assert "in_range" in html
+    assert "out_of_range" not in html
+
+
+def test_render_forwards_history_drift_warning(tmp_path: Path, monkeypatch) -> None:
+    """``render(history=True)`` must return run_history's drift warning
+    instead of discarding it, so the CLI can surface it."""
+    from vzc.render import _orchestrate
+
+    monkeypatch.chdir(tmp_path)
+    history_dir = tmp_path / "docs" / "results" / "history"
+    history_dir.mkdir(parents=True)
+    s1 = _summary("2026-02-15")
+    s2 = _summary("2026-04-01")
+    s2["locked_sample_sha256"] = "DIFFERENT"
+    (history_dir / "2026-02-15.summary.json").write_text(json.dumps(s1))
+    (history_dir / "2026-04-01.summary.json").write_text(json.dumps(s2))
+
+    monkeypatch.setattr(_orchestrate, "_run_render", lambda **kw: None)
+    warning = _orchestrate.render(history=True)
+    assert warning is not None
+    assert "locked_sample_sha256" in warning
+
+    assert _orchestrate.render(history=False) is None
+
+
 def test_history_methodology_footnote(tmp_path: Path) -> None:
     history_dir = tmp_path / "history"
     history_dir.mkdir()

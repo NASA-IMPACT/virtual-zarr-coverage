@@ -7,10 +7,25 @@ DuckDB and matplotlib live elsewhere.
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
-from vzc.pipeline._cubability import CubabilityResult, CubabilityVerdict
+from vzc.features import (
+    Feature,
+    FeatureStatus,
+    Readiness,
+    count_features,
+    readiness,
+)
+from vzc.pipeline._readcheck import ReadCheckSummary
+from vzc.pipeline._cubability import (
+    DIFFERENCE_REMEDIES,
+    CubabilityResult,
+    CubabilityVerdict,
+    Difference,
+    DifferenceKind,
+)
 from vzc.core.processing_level import CUBE_MIN_RANK
 from vzc.render._aggregate import (
     RunMetadata,
@@ -71,19 +86,23 @@ def _render_collections_table(
         "full per-granule detail.\n"
     )
     lines.append(
-        "| concept_id | daac | format | parse | dataset | datatree | cube | top_bucket |"
+        "| concept_id | daac | format | parse | dataset | datatree | cube | "
+        "remedy tier | top_bucket |"
     )
-    lines.append("|---|---|---|---|---|---|---|---|")
+    lines.append("|---|---|---|---|---|---|---|---|---|")
     for v in sorted(
         verdicts,
         key=lambda r: (r["daac"] or "", r["format_family"] or "", r["concept_id"]),
     ):
-        cube = cube_results.get(v["concept_id"], _NOT_ATTEMPTED).verdict.value
+        cube_result = cube_results.get(v["concept_id"], _NOT_ATTEMPTED)
+        cube = cube_result.verdict.value
+        tier = cube_result.remedy_tier.value if cube_result.remedy_tier else "-"
         bucket = v.get("top_bucket", "")
         lines.append(
             f"| {v['concept_id']} | {v['daac'] or ''} | "
             f"{v['format_family'] or ''} | {v['parse_verdict']} | "
-            f"{v['dataset_verdict']} | {v['datatree_verdict']} | {cube} | {bucket or '-'} |"
+            f"{v['dataset_verdict']} | {v['datatree_verdict']} | {cube} | "
+            f"{tier} | {bucket or '-'} |"
         )
     lines.append("")
     return lines
@@ -207,6 +226,314 @@ def _render_skipped_by_format(
     return lines
 
 
+_READINESS_ROWS: tuple[tuple[Readiness, str, str], ...] = (
+    (
+        Readiness.READY_AS_IS,
+        "Ready as is",
+        "The sampled granules join with released tools and nothing to decide.",
+    ),
+    (
+        Readiness.READY_WITH_SETTINGS,
+        "Ready with released settings",
+        "Released tools do it, given the build choices listed for the collection.",
+    ),
+    (
+        Readiness.NEEDS_REVIEW,
+        "Needs a review",
+        "Nothing is missing from the tools; a person who knows the product "
+        "has to settle a question about the data.",
+    ),
+    (
+        Readiness.BLOCKED,
+        "Blocked on a feature",
+        "At least one feature it requires is not in released tools.",
+    ),
+    (
+        Readiness.NOT_ASSESSED,
+        "Not assessed",
+        "The survey could not look at part of it, and found no blocker in the rest.",
+    ),
+)
+
+_STATUS_WORDS: dict[FeatureStatus, str] = {
+    FeatureStatus.RELEASED: "released",
+    FeatureStatus.NEEDS_REVIEW: "needs review",
+    FeatureStatus.PROTOTYPE: "prototype",
+    FeatureStatus.MISSING: "missing",
+    FeatureStatus.READER_GAP: "reader needs work",
+    FeatureStatus.NONE_KNOWN: "none known",
+    FeatureStatus.NOT_ASSESSED: "not assessed",
+}
+
+
+def _render_features(
+    features: dict[str, list[Feature]],
+    verdicts: list[VerdictRow] | None = None,
+) -> list[str]:
+    """Render the report's lead: what each collection needs to be one collection.
+
+    Three tables: collections by readiness; every required feature with how
+    many collections need it and how many it alone would unlock; and each
+    collection with its features. Collections skipped as non-array data are
+    not in `features` and so not counted.
+
+    `verdicts` supplies each collection's short name and its granule count in
+    CMR. Counts are given in collections and in granules, because one
+    collection can hold six granules and another twenty million.
+    """
+    if not features:
+        return []
+    info: dict[str, dict[str, Any]] = {v["concept_id"]: dict(v) for v in verdicts or []}
+
+    def name(cid: str) -> str:
+        return str(info.get(cid, {}).get("short_name") or cid)
+
+    def granules(cids: Iterable[str]) -> int:
+        return sum(int(info.get(c, {}).get("num_granules") or 0) for c in cids)
+
+    all_granules = granules(features)
+    weighted = all_granules > 0
+
+    def granule_cell(cids: Iterable[str], share: bool = False) -> str:
+        if not weighted:
+            return "-"
+        n = granules(cids)
+        if share:
+            percent = 100 * n / all_granules
+            if 0 < percent < 1:
+                shown = "<1"
+            elif 99 < percent < 100:
+                shown = ">99"
+            else:
+                shown = str(round(percent))
+            return f"{n:,} ({shown}%)"
+        return f"{n:,}"
+
+    by_readiness: dict[Readiness, list[str]] = {}
+    for cid, required in features.items():
+        by_readiness.setdefault(readiness(required), []).append(cid)
+
+    lines = ["## What each collection needs\n"]
+    lines.append(
+        f"What it takes to present each of the {len(features)} array-like "
+        "collections as one coherent virtual collection, judged from its "
+        "sampled granules. A collection is counted once, under the hardest "
+        "thing it requires. Granules are each collection's count in CMR, so "
+        "the granule columns weight a collection by the size of its archive; "
+        "they do not mean that many granules were opened.\n"
+    )
+    lines.append(
+        "| Readiness | Collections | Granules | Meaning |\n|---|---:|---:|---|"
+    )
+    for key, label, meaning in _READINESS_ROWS:
+        cids = by_readiness.get(key, [])
+        lines.append(
+            f"| {label} | {len(cids)} | {granule_cell(cids, share=True)} | {meaning} |"
+        )
+    lines.append("")
+
+    counts = count_features(features)
+    if counts:
+        lines.append("### Features required\n")
+        lines.append(
+            'One row per capability some collection requires. "Only this '
+            'missing" counts the collections for which that feature is the '
+            "single thing not yet released, so building it would make them "
+            'ready, and "granules unlocked" is the size of those '
+            "collections; neither applies to features already released. "
+            "Status: "
+            "*released* (released tools do it, by default or as a build "
+            "choice), *needs review* (a question about the data for someone "
+            "who knows the product), *prototype* (done only with unreleased "
+            "codecs or store features), *missing* (no parser exists for the "
+            "format), *reader needs work* (a parser exists and needs a "
+            "feature or a fix to read this), *none known* (no way without rewriting the data), *not "
+            "assessed* (the survey could not look).\n"
+        )
+        lines.append(
+            "| Group | Feature | Status | Collections needing it | Granules in them "
+            "| Only this missing | Granules unlocked | Examples |\n"
+            "|---|---|---|---:|---:|---:|---:|---|"
+        )
+        for c in counts:
+            applies = c.feature.status not in (
+                FeatureStatus.RELEASED,
+                FeatureStatus.NOT_ASSESSED,
+            )
+            lines.append(
+                f"| {c.feature.group.value} | {c.feature.label} | "
+                f"{_STATUS_WORDS[c.feature.status]} | {len(c.needed_by)} | "
+                f"{granule_cell(c.needed_by)} | "
+                f"{len(c.only_one_missing) if applies else '-'} | "
+                f"{granule_cell(c.only_one_missing) if applies else '-'} | "
+                f"{', '.join(name(cid) for cid in c.needed_by[:3])} |"
+            )
+        lines.append("")
+
+    labels = {key: label for key, label, _ in _READINESS_ROWS}
+    lines.append("### By collection\n")
+    lines.append(
+        "| Collection | concept_id | Granules | Readiness | Features required |\n"
+        "|---|---|---:|---|---|"
+    )
+    for cid in sorted(features, key=lambda c: (name(c), c)):
+        required = features[cid]
+        listed = "; ".join(f"{f.label} ({_STATUS_WORDS[f.status]})" for f in required)
+        lines.append(
+            f"| {name(cid)} | {cid} | {granule_cell([cid])} | "
+            f"{labels[readiness(required)]} | {listed or 'nothing'} |"
+        )
+    lines.append("")
+    return lines
+
+
+def _render_differences(cube_results: dict[str, CubabilityResult]) -> list[str]:
+    """Render every kind of difference found between granules, as a diagnostic.
+
+    The lead section says what each collection needs; this lists the raw
+    findings behind the join and value features, with the collections showing
+    each and whether a combine raises on it.
+    """
+    compared = {cid: r for cid, r in cube_results.items() if r.remedy_tier is not None}
+    if not compared:
+        return []
+
+    lines: list[str] = []
+    collections_by_kind: dict[DifferenceKind, list[str]] = {}
+    example: dict[DifferenceKind, Difference] = {}
+    for cid, r in compared.items():
+        for d in r.differences:
+            cids = collections_by_kind.setdefault(d.kind, [])
+            if cid not in cids:
+                cids.append(cid)
+            example.setdefault(d.kind, d)
+    if collections_by_kind:
+        lines.append("### Differences between granules\n")
+        lines.append(
+            "Silent differences do not stop a combine with released tools, so "
+            "the verdict alone does not show them.\n"
+        )
+        lines.append(
+            "| Difference | Remedy tier | Silent | Collections | Example IDs | "
+            "What a join needs |\n|---|---|---|---:|---|---|"
+        )
+        for kind in DifferenceKind:
+            showing = collections_by_kind.get(kind)
+            if not showing:
+                continue
+            d = example[kind]
+            lines.append(
+                f"| {kind.value} | {d.tier.value} | "
+                f"{'yes' if d.silent else 'no'} | {len(showing)} | "
+                f"{', '.join(showing[:3])} | {DIFFERENCE_REMEDIES[kind]} |"
+            )
+        lines.append("")
+    return lines
+
+
+def _render_units_review(cube_results: dict[str, CubabilityResult]) -> list[str]:
+    """Render every units difference with what a reviewer needs to judge it.
+
+    A units string that changes between granules can be a relabelling of the
+    same quantity or a real change in the numbers. The survey cannot tell;
+    this table puts the two sides next to each other for someone who can.
+    """
+    rows: list[str] = []
+    for cid, result in cube_results.items():
+        for d in result.differences:
+            if d.kind is not DifferenceKind.UNITS_DIFFER or not d.evidence:
+                continue
+            sides = d.evidence["sides"]
+            units = " ↔ ".join(
+                f"`{s['units']}` ({', '.join(s['granules'][:4])}"
+                f"{', …' if len(s['granules']) > 4 else ''})"
+                for s in sides
+            )
+
+            def across(key: str) -> str:
+                """One side's values if every side agrees, else each side's."""
+                per_side = [", ".join(s.get(key) or []) or "-" for s in sides]
+                if len(set(per_side)) == 1:
+                    return per_side[0]
+                return " ↔ ".join(per_side)
+
+            def moved(key: str) -> str:
+                per_side = [tuple(s.get(key) or []) for s in sides]
+                return f"same {key}" if len(set(per_side)) == 1 else f"{key} differs"
+
+            rows.append(
+                f"| {cid} | {d.evidence['variable']} ({d.evidence['role']}) | "
+                f"{units} | {across('long_name')} | {across('standard_name')} | "
+                f"{across('valid_min')} to {across('valid_max')} | "
+                f"{moved('scale_factor')}, {moved('add_offset')}, {moved('dtype')} | "
+                f"{'yes' if d.evidence['spelling_only'] else 'no'} |"
+            )
+    if not rows:
+        return []
+    lines = ["### Units differences for review\n"]
+    lines.append(
+        "A joined array carries one units string. Where granules state "
+        "different ones, the survey cannot tell a relabelling from a change "
+        "in the numbers, so each case is listed for someone who knows the "
+        'product. "Spelling only" means the strings are equal once case, '
+        "spaces and punctuation are ignored. If the names and valid range "
+        "agree and the packing did not move, a relabelling is the likelier "
+        "reading; the summary digest has the full evidence.\n"
+    )
+    lines.append(
+        "| concept_id | variable | units (granules) | long_name | standard_name | "
+        "valid range | packing | spelling only |"
+    )
+    lines.append("|---|---|---|---|---|---|---|---|")
+    lines.extend(rows)
+    lines.append("")
+    return lines
+
+
+def _render_read_checks(read_checks: dict[str, ReadCheckSummary]) -> list[str]:
+    """Render the read-validation outcome, when ``attempt --read-check`` ran.
+
+    Parsing and opening a granule fetch no chunk. This section is the only
+    evidence in the report that references resolve to the right bytes.
+    """
+    if not read_checks:
+        return []
+    equal = [
+        c
+        for c, s in read_checks.items()
+        if s.granules_checked and not s.different_variables and not s.errors
+    ]
+    different = {c: s for c, s in read_checks.items() if s.different_variables}
+    errored = {
+        c: s for c, s in read_checks.items() if s.errors and not s.different_variables
+    }
+    lines = ["## Read validation\n"]
+    lines.append(
+        "For these collections every variable of each sampled granule was read "
+        "through the virtual store and compared, undecoded, with the same "
+        "variable read straight from the file. Text variables and very large "
+        "ones are skipped.\n"
+    )
+    lines.append("| Outcome | Collections |\n|---|---:|")
+    lines.append(f"| Every checked granule equal | {len(equal)} |")
+    lines.append(f"| A variable differed | {len(different)} |")
+    lines.append(f"| Check could not run | {len(errored)} |")
+    lines.append("")
+    if different or errored:
+        lines.append(
+            "| concept_id | granules equal | variables that differed | error |"
+        )
+        lines.append("|---|---:|---|---|")
+        for cid, s in {**different, **errored}.items():
+            lines.append(
+                f"| {cid} | {s.granules_equal}/{s.granules_checked} | "
+                f"{', '.join(s.different_variables[:10]) or '-'} | "
+                f"{'; '.join(s.errors[:2]) or '-'} |"
+            )
+        lines.append("")
+    return lines
+
+
 def render_report(
     verdicts: list[VerdictRow],
     parse_tax: dict[str, tuple[int, int]],
@@ -219,6 +546,8 @@ def render_report(
     other_datatree_errors: list[tuple[int, str, str]] | None = None,
     metadata: RunMetadata | None = None,
     skipped_by_format: list[tuple[str, str, int, list[str]]] | None = None,
+    read_checks: dict[str, ReadCheckSummary] | None = None,
+    features: dict[str, list[Feature]] | None = None,
 ) -> str:
     """Render the full Markdown report from pre-computed phase verdicts and taxonomy counts."""
     fs = figure_stems or {}
@@ -235,6 +564,8 @@ def render_report(
         lines.extend(_render_metadata_block(metadata, verdicts))
 
     lines.extend(_render_reading_guide())
+
+    lines.extend(_render_features(features or {}, verdicts))
 
     lines.append("## Overview\n")
     if "sankey" in fs:
@@ -366,6 +697,10 @@ def render_report(
             ex = ", ".join(examples_by_reason[reason][:3])
             lines.append(f"| INCONCLUSIVE | {reason} | {n} | {ex} |")
         lines.append("")
+
+    lines.extend(_render_differences(cube_results))
+    lines.extend(_render_units_review(cube_results))
+    lines.extend(_render_read_checks(read_checks or {}))
 
     if "by_daac" in fs:
         lines.append("## By DAAC\n")

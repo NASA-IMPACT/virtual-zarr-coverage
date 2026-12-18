@@ -19,7 +19,9 @@ from vzc.render._aggregate import (
     RunMetadata,
     collect_run_metadata,
     collection_verdicts,
+    collection_features,
     cubability_results,
+    read_check_results,
     other_errors_for_phase,
     skipped_by_format,
     taxonomy_counts,
@@ -35,13 +37,16 @@ def _sha256_of_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def render(*, from_data: Path | str | None = None, history: bool = False) -> None:
+def render(*, from_data: Path | str | None = None, history: bool = False) -> str | None:
     """Read survey state plus Parquet results and write the report.
 
     Reads ``output/state.json`` and ``output/results/`` (relative to cwd).
     Writes ``docs/results/index.md`` plus figure assets under
     ``docs/results/figures/``. Idempotent and cheap: re-run after refining
     ``taxonomy.py`` to update the Markdown without re-running ``attempt``.
+
+    Returns the locked-sample-drift warning from :func:`run_history` when
+    ``history`` is set and drift was detected, else ``None``.
 
     Parameters
     ----------
@@ -73,9 +78,10 @@ def render(*, from_data: Path | str | None = None, history: bool = False) -> Non
     )
 
     if history:
-        run_history(
+        return run_history(
             DEFAULT_HISTORY_DIR, DEFAULT_HISTORY_PAGE, intros_path=DEFAULT_INTROS_PATH
         )
+    return None
 
 
 def _run_render(
@@ -122,6 +128,8 @@ def _run_render(
         dataset_tax = summary.dataset_taxonomy
         datatree_tax = summary.datatree_taxonomy
         cube_results = summary.cubability_results
+        read_checks = summary.read_checks
+        features = summary.features
         other_parse_errors = summary.other_parse_errors
         other_dataset_errors = summary.other_dataset_errors
         other_datatree_errors = summary.other_datatree_errors
@@ -142,6 +150,8 @@ def _run_render(
         dataset_tax = taxonomy_counts(results_dir, "dataset")
         datatree_tax = taxonomy_counts(results_dir, "datatree")
         cube_results = cubability_results(results_dir, verdicts)
+        read_checks = read_check_results(results_dir)
+        features = collection_features(verdicts, results_dir, cube_results)
         other_parse_errors = other_errors_for_phase(results_dir, "parse")
         other_dataset_errors = other_errors_for_phase(results_dir, "dataset")
         other_datatree_errors = other_errors_for_phase(results_dir, "datatree")
@@ -167,6 +177,8 @@ def _run_render(
                 other_dataset_errors=other_dataset_errors,
                 other_datatree_errors=other_datatree_errors,
                 skipped_by_format=skipped_format_rows,
+                read_checks=read_checks,
+                features=features,
                 survey_tool_version=metadata.survey_tool_version,
                 virtualizarr_version=metadata.virtualizarr_version,
                 zarr_version=metadata.zarr_version,
@@ -203,5 +215,7 @@ def _run_render(
         other_datatree_errors=other_datatree_errors,
         metadata=metadata,
         skipped_by_format=skipped_format_rows,
+        read_checks=read_checks,
+        features=features,
     )
     out_path.write_text(text)

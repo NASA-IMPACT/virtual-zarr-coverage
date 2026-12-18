@@ -98,6 +98,25 @@ def test_inspect_zarr(capsys) -> None:
     assert temp["shape"] == [3, 4]
 
 
+def test_inspect_zarr_object_store_uses_url_path(capsys, tmp_path) -> None:
+    """Object-store URLs must open the granule prefix, not the bucket root."""
+    import zarr
+    from obstore.store import LocalStore
+
+    root = zarr.open_group(str(tmp_path / "sub" / "granule.zarr"), mode="w")
+    root.create_array("temp", shape=(3, 4), dtype="float32")
+
+    # The store is rooted at scheme://netloc, mirroring how the survey's
+    # ObjectStoreRegistry hands stores to inspect_url.
+    inspect_url(
+        url="s3://bucket/sub/granule.zarr",
+        family=FormatFamily.ZARR,
+        store=LocalStore(prefix=str(tmp_path)),
+    )
+    payload = _extract_json(capsys.readouterr().out)
+    assert any(a["name"] == "temp" for a in payload["arrays"])
+
+
 def test_inspect_netcdf3(capsys) -> None:
     fixture = FIXTURES / "classic.nc"
     if not fixture.exists():

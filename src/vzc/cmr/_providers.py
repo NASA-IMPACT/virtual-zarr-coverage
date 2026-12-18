@@ -8,9 +8,11 @@ filtered by ``cloud_hosted=True&consortium=EOSDIS`` (group by
 
 Several DAACs run a legacy on-prem provider plus a separate cloud-only one
 (e.g. PODAAC → POCLOUD, ORNL_DAAC → ORNL_CLOUD, LARC_ASDC → LARC_CLOUD,
-LPDAAC_ECS → LPCLOUD, NSIDC_ECS → NSIDC_CPRD, OB_DAAC → OB_CLOUD); the cloud
-collections live under the cloud-only provider ID, so the legacy IDs would
-contribute zero rows to a cloud-hosted survey and are excluded.
+LPDAAC_ECS → LPCLOUD, NSIDC_ECS → NSIDC_CPRD); those legacy IDs publish zero
+cloud-hosted collections and are excluded. OB_DAAC is the exception: most of
+its cloud collections live under OB_CLOUD, but a couple remain published
+under OB_DAAC itself (verified against the query above, July 2026), so both
+IDs appear in the list.
 """
 
 from __future__ import annotations

@@ -83,7 +83,7 @@ uv run vzc attempt --access external
 uv run vzc render
 ```
 
-The run hits live CMR and granule URLs, so it needs network and EDL credentials. The cache (under `~/.cache/nasa-virtual-zarr-survey/`) is not touched by `rm -rf output/...`, so cached bytes from prior runs are reused on the second invocation.
+The run hits live CMR and granule URLs, so it needs network and EDL credentials. The cache (under `~/.cache/virtual-zarr-coverage/`) is not touched by `rm -rf output/...`, so cached bytes from prior runs are reused on the second invocation.
 
 The pipeline itself is documented in the [design document](design/architecture.md).
 
@@ -116,7 +116,7 @@ Then:
 
 ## Inspecting the local cache
 
-`prefetch` writes fetched granule bytes under `~/.cache/nasa-virtual-zarr-survey/` (override via `NASA_VZ_SURVEY_CACHE_DIR`). The layout is:
+`prefetch` writes fetched granule bytes under `~/.cache/virtual-zarr-coverage/` (override via `VZC_CACHE_DIR`). The layout is:
 
 ```
 <cache_dir>/<scheme>/<host>/<sha256(url)>
@@ -125,7 +125,7 @@ Then:
 `<scheme>` and `<host>` come from `urlparse(url)`, and the file name is the SHA-256 of the granule's `https_url` (prefetch is HTTPS-only). Listing a host shows every cached entry for that target:
 
 ```bash
-ls -lh ~/.cache/nasa-virtual-zarr-survey/https/data.podaac.earthdata.nasa.gov/
+ls -lh ~/.cache/virtual-zarr-coverage/https/data.podaac.earthdata.nasa.gov/
 ```
 
 To find the cache path for a specific granule, look up its URL in `output/state.json` and hash it:
@@ -140,7 +140,7 @@ state = json.load(open('output/state.json'))
 g = next(g for g in state['granules'] if g['granule_concept_id'] == gid)
 url = g['https_url'] or g['s3_url']
 p = urlparse(url)
-print(f'~/.cache/nasa-virtual-zarr-survey/{p.scheme}/{p.netloc}/{hashlib.sha256(url.encode()).hexdigest()}')
+print(f'~/.cache/virtual-zarr-coverage/{p.scheme}/{p.netloc}/{hashlib.sha256(url.encode()).hexdigest()}')
 " G123-XYZ
 ```
 
@@ -159,7 +159,7 @@ for g in state['granules']:
 " "<sha256-from-filename>"
 ```
 
-To clear the cache, delete the directory: `rm -rf ~/.cache/nasa-virtual-zarr-survey/`. The total size is bounded by the `--cache-max-size` cap on `prefetch`; the cap is checked at collection boundaries, so the collection that pushes past the cap finishes writing all its granules before prefetch stops.
+To clear the cache, delete the directory: `rm -rf ~/.cache/virtual-zarr-coverage/`. The total size is bounded by the `--cache-max-size` cap on `prefetch`; the cap is checked at collection boundaries, so the collection that pushes past the cap finishes writing all its granules before prefetch stops.
 
 See the "Local granule cache" section of `docs/design/architecture.md` for the full layout and trade-offs.
 
@@ -265,7 +265,7 @@ Alternative paths if you'd rather not edit `pyproject.toml`:
 - One-shot: `uv lock --exclude-newer 2026-02-15 && uv run vzc run --snapshot-date 2026-02-15`.
 - Override pyproject's date on the CLI: `uv run vzc run --snapshot-date 2026-02-15`.
 
-`run --access external` (the default) reads from the cache at `~/.cache/nasa-virtual-zarr-survey/` (override via `$NASA_VZ_SURVEY_CACHE_DIR`). Run `prefetch` once to populate the cache; subsequent snapshots reuse the cached bytes. `run --access direct` skips the cache entirely.
+`run --access external` (the default) reads from the cache at `~/.cache/virtual-zarr-coverage/` (override via `$VZC_CACHE_DIR`). Run `prefetch` once to populate the cache; subsequent snapshots reuse the cached bytes. `run --access direct` skips the cache entirely.
 
 ### Step 3: Run a preview snapshot
 
@@ -348,3 +348,16 @@ for (et, em), n in counts.most_common(20):
     print(f'{n:5d}  {et}: {(em or \"\")[:80]}')
 "
 ```
+
+## Checking a run end to end
+
+`config/smoke_collections.csv` lists ten collections that between them exercise each access path: the plain HDF5 path, a large file, a slow parse, a per-collection override, buckets whose S3 credentials come from an endpoint other than their provider's default (SWOT, an ASF product), a GeoTIFF collection, and two HDF4 collections, one the HDF4 parser reads and one it does not. Use it to check a new environment before a larger run:
+
+```bash
+uv run vzc discover --short-names config/smoke_collections.csv
+uv run vzc sample --n-bins 2
+uv run vzc attempt --access direct --timeout 180 -v   # in us-west-2
+uv run vzc render
+```
+
+Outside AWS, replace the third line with `uv run vzc prefetch` and `uv run vzc attempt --access external --read-check -v`.

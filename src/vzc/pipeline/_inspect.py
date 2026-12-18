@@ -168,10 +168,16 @@ def _inspect_zarr(*, url: str, store: Any) -> dict[str, Any]:
     parsed = urlparse(url)
     if parsed.scheme == "file":
         zstore: Any = zarr.storage.LocalStore(parsed.path)
+        node_path = ""
     else:
+        # `store` is rooted at scheme://netloc (ObjectStoreRegistry
+        # convention), so the URL's path is the Zarr node within it — without
+        # it, zarr.open lands on the bucket root and can never find the
+        # granule's metadata.
         zstore = zarr.storage.ObjectStore(store)
+        node_path = parsed.path.strip("/")
 
-    root = zarr.open(store=zstore, mode="r")
+    root = zarr.open(store=zstore, mode="r", path=node_path)
     arrays: list[dict[str, Any]] = []
 
     def walk(node: Any, prefix: str = "") -> None:
@@ -219,38 +225,35 @@ def _inspect_zarr(*, url: str, store: Any) -> dict[str, Any]:
 
 @register(FormatFamily.NETCDF3)
 def _inspect_netcdf3(*, url: str, store: Any) -> dict[str, Any]:
-    from scipy.io import netcdf_file
+    # Read the header with VirtualiZarr's own netCDF-3 parser: scipy, which
+    # used to do this, is no longer a dependency.
+    from obstore.store import LocalStore
+    from virtualizarr.parsers import NetCDF3Parser
 
-    parsed = urlparse(url)
-    if parsed.scheme == "file":
-        path_or_buf: Any = parsed.path
-    else:
-        path_or_buf = io.BytesIO(_read_bytes(url, store))
+    from vzc.pipeline._attempt import _build_registry
 
-    with netcdf_file(path_or_buf, "r") as f:
-        dims = {k: int(v) for k, v in f.dimensions.items()}
-        variables: list[dict[str, Any]] = []
-        for name, var in f.variables.items():
-            try:
-                dtype = str(var.data.dtype)
-            except AttributeError:
-                dtype = "?"
-            variables.append(
-                {
-                    "name": name,
-                    "dimensions": list(var.dimensions),
-                    "shape": list(var.shape),
-                    "dtype": dtype,
-                    "attrs": {
-                        k: str(v)
-                        for k, v in dict(var._attributes).items()
-                        if not k.startswith("_")
-                    },
-                }
-            )
-        global_attrs = {
-            k: str(v) for k, v in dict(f._attributes).items() if not k.startswith("_")
+    if store is None:
+        store = LocalStore()
+    manifest_store = NetCDF3Parser()(url=url, registry=_build_registry(store, url))
+    ds = manifest_store.to_virtual_dataset()
+    dims = {str(k): int(v) for k, v in ds.sizes.items()}
+    variables: list[dict[str, Any]] = [
+        {
+            "name": str(name),
+            "dimensions": [str(d) for d in var.dims],
+            "shape": list(var.shape),
+            "dtype": str(var.dtype),
+            "attrs": {
+                str(k): str(v)
+                for k, v in var.attrs.items()
+                if not str(k).startswith("_")
+            },
         }
+        for name, var in ds.variables.items()
+    ]
+    global_attrs = {
+        str(k): str(v) for k, v in ds.attrs.items() if not str(k).startswith("_")
+    }
 
     human = (
         f"# NetCDF3 inspection\n  dims: {dims}\n  "

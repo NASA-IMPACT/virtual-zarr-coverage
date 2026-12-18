@@ -11,7 +11,6 @@ import sys
 
 from vzc._config import (
     AccessMode,
-    DEFAULT_CACHE_DIR,
     DEFAULT_CACHE_MAX_BYTES,
     DEFAULT_CACHE_MAX_SIZE,
     DEFAULT_REPORT,
@@ -39,7 +38,6 @@ def configure_logging(verbose: bool) -> None:
 
 __all__ = [
     "AccessMode",
-    "DEFAULT_CACHE_DIR",
     "DEFAULT_CACHE_MAX_BYTES",
     "DEFAULT_CACHE_MAX_SIZE",
     "DEFAULT_REPORT",

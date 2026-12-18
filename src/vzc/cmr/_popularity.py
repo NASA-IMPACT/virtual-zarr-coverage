@@ -11,32 +11,57 @@ render blank in listings.
 
 from __future__ import annotations
 
-import functools
+import logging
 
 import requests
+
+_LOGGER = logging.getLogger(__name__)
 
 _CMR_COLLECTIONS_URL = "https://cmr.earthdata.nasa.gov/search/collections.json"
 _CMR_METRICS_URL = "https://cmr.earthdata.nasa.gov/search/community-usage-metrics"
 _MAX_PAGE_SIZE = 2000
 
+_metrics_cache: dict[tuple[str, str], int] | None = None
 
-@functools.lru_cache(maxsize=1)
+
 def fetch_usage_metrics() -> dict[tuple[str, str], int]:
     """Return ``{(short_name, version): access_count}`` from CMR's metrics endpoint.
 
-    Cached for the lifetime of the process. Returns an empty dict when the
-    endpoint is unreachable so callers degrade to ``score=None`` rather than
-    failing the whole top-N run.
+    Successful fetches are cached for the lifetime of the process. A failed
+    fetch returns an empty dict (callers degrade to ``score=None`` rather
+    than failing the whole top-N run) but is NOT cached — a transient outage
+    must not silently null ``usage_score`` for every later call — and logs a
+    warning so an all-null score column is traceable.
     """
+    global _metrics_cache
+    if _metrics_cache is not None:
+        return _metrics_cache
     try:
         response = requests.get(_CMR_METRICS_URL, timeout=60)
         response.raise_for_status()
-    except requests.RequestException:
+    except requests.RequestException as e:
+        _LOGGER.warning(
+            "community-usage-metrics fetch failed (%s); usage_score will be "
+            "null for collections resolved from this call (will retry on the "
+            "next call)",
+            e,
+        )
         return {}
-    return {
+    _metrics_cache = {
         (entry["short-name"], entry.get("version", "N/A")): entry["access-count"]
         for entry in response.json()
     }
+    return _metrics_cache
+
+
+def _metrics_cache_clear() -> None:
+    global _metrics_cache
+    _metrics_cache = None
+
+
+# Mirror the functools.lru_cache API this function used to have, so tests
+# (and any other caller) can keep resetting it the same way.
+fetch_usage_metrics.cache_clear = _metrics_cache_clear  # type: ignore[attr-defined]
 
 
 def _fetch_provider_top(provider: str, num: int) -> list[tuple[str, str, str]]:

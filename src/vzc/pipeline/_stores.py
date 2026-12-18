@@ -30,12 +30,10 @@ import os
 import threading
 from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple, Protocol, cast
+from typing import TYPE_CHECKING, Any, Literal, Protocol, cast
 from urllib.parse import urlparse
 
-import earthaccess
 from obstore.store import LocalStore
 
 from obspec_utils.protocols import ReadableStore
@@ -148,6 +146,10 @@ class ReadOnlyCacheStore(ReadableStore):
         self._cache_dir = cache_dir
         self._cache_dir.mkdir(parents=True, exist_ok=True)
         self._local = LocalStore(prefix=str(self._cache_dir.resolve()))
+
+    def cached_file(self, path: str) -> Path:
+        """Where the granule at `path` lives in the cache (it may not exist)."""
+        return self._local_path(path)
 
     def _local_path(self, path: str) -> Path:
         full_url = f"{self._prefix}/{path.lstrip('/')}"
@@ -300,8 +302,14 @@ def download_url_to_cache(
                     on_chunk(len(b))
         os.replace(tmp, local)
     except OSError:
-        tmp.unlink(missing_ok=True)
         return None
+    finally:
+        # After a successful os.replace the tmp path no longer exists, so this
+        # is a no-op; on ANY failure — including obstore's non-OSError stream
+        # errors, which propagate to the caller — the partial file is removed.
+        # Orphaned .tmp files would be invisible to cache_size() and never
+        # reclaimed by the cap.
+        tmp.unlink(missing_ok=True)
     if tracker is not None:
         tracker.add(total)
     return total
@@ -328,71 +336,149 @@ def _warn_cap_exceeded(tracker: CacheSizeTracker) -> None:
 # ---------------------------------------------------------------------------
 
 
-class _Creds(NamedTuple):
-    creds: dict[str, str]
-    minted_at: datetime
+def _edl_login() -> Any:
+    """Log in to Earthdata from ``~/.netrc`` and return the ``earthaccess-auth`` Auth."""
+    import earthaccess_auth
+
+    return earthaccess_auth.login(strategy="netrc")
+
+
+def _new_credential_manager() -> Any:
+    """A credential manager for this run: one login, credentials cached per
+    endpoint and re-fetched shortly before they expire."""
+    import earthaccess_auth
+
+    return earthaccess_auth.S3CredentialManager(_edl_login())
+
+
+def _provider_default_endpoint(provider: str) -> str | None:
+    """The ``s3credentials`` endpoint ``earthaccess-auth`` lists for a CMR provider."""
+    import earthaccess_auth
+
+    for daac in earthaccess_auth.DAACS:
+        if provider in daac.get("cloud-providers", []) and daac.get("s3-credentials"):
+            return str(daac["s3-credentials"])
+    return None
+
+
+def _build_s3_store(
+    *, bucket: str, endpoint: str, region: str, manager: Any
+) -> "S3Store":
+    """Construct an obstore ``S3Store`` whose credentials come from *endpoint*.
+
+    The store holds a credential provider, not credentials: obstore calls it
+    again when they expire, so a long run needs no refresh logic here.
+    """
+    from earthaccess_auth.adapters.obstore import EarthdataS3CredentialProvider
+    from obstore.store import S3Store
+
+    # obstore types its provider protocol more narrowly than the package's
+    # provider declares; the two agree at run time (see the adapter's docs).
+    provider: Any = EarthdataS3CredentialProvider(
+        endpoint, region=region, manager=manager
+    )
+    return S3Store(bucket=bucket, credential_provider=provider)
 
 
 @dataclass
 class DAACStoreCache:
-    """Caches EDL-minted S3 credentials per CMR provider and builds per-bucket
-    obstore S3Stores lazily.
+    """Builds obstore S3Stores for EDL-protected buckets, one per endpoint and bucket.
 
-    Credentials are cached per provider with a TTL (defaults to 50 minutes,
-    below earthaccess's 1-hour expiry). A distinct S3Store is constructed for
-    each distinct bucket the caller asks for, sharing the underlying
-    credentials.
+    Login and temporary S3 credentials are handled by ``earthaccess-auth``.
+    What this class adds is the choice of *which* endpoint issues credentials
+    for a bucket. That is a property of the bucket, not of the CMR provider:
+    POCLOUD's SWOT buckets, ASF's Sentinel-1 and NISAR buckets and others
+    have their own, and credentials from the provider's default endpoint are
+    refused there with a 403. The endpoint is taken, in order, from:
+
+    1. the collection's own record in CMR, when the caller passes it;
+    2. ``earthaccess-auth``'s registry of known buckets;
+    3. the provider's default endpoint.
     """
 
-    ttl: timedelta = timedelta(minutes=50)
-    _logged_in: bool = False
-    _creds: dict[str, _Creds] = field(default_factory=dict)
+    _manager: Any = None
     _stores: dict[tuple[str, str], "S3Store"] = field(default_factory=dict)
 
-    def _login(self) -> None:
-        if not self._logged_in:
-            earthaccess.login(strategy="netrc")
-            self._logged_in = True
+    def _credential_manager(self) -> Any:
+        if self._manager is None:
+            self._manager = _new_credential_manager()
+        return self._manager
 
-    def _get_creds(self, provider: str) -> dict[str, str]:
-        now = datetime.now(timezone.utc)
-        entry = self._creds.get(provider)
-        if entry and now - entry.minted_at < self.ttl:
-            return entry.creds
-        self._login()
-        fresh = earthaccess.get_s3_credentials(provider=provider)
-        if not fresh or "accessKeyId" not in fresh:
+    def resolve_endpoint(
+        self,
+        *,
+        provider: str,
+        bucket: str,
+        credentials_endpoint: str | None = None,
+    ) -> tuple[str, str]:
+        """Return ``(endpoint, region)`` for *bucket*; see the class docstring."""
+        from earthaccess_auth.daac import resolve_bucket
+
+        if credentials_endpoint:
+            return credentials_endpoint, "us-west-2"
+        known = resolve_bucket(bucket)
+        if known is not None:
+            return known.endpoint, known.region
+        default = _provider_default_endpoint(provider)
+        if default:
+            return default, "us-west-2"
+        raise AuthUnavailable(
+            f"no S3 credentials endpoint is known for bucket {bucket!r} "
+            f"(provider {provider!r}); the collection's CMR record names none"
+        )
+
+    def credentials(
+        self,
+        *,
+        provider: str,
+        bucket: str,
+        credentials_endpoint: str | None = None,
+    ) -> Any:
+        """Current temporary credentials for *bucket* (cached by the manager).
+
+        A refusal (credentials not issued, EULA not accepted, login failed)
+        is raised as :class:`AuthUnavailable`.
+        """
+        endpoint, _ = self.resolve_endpoint(
+            provider=provider, bucket=bucket, credentials_endpoint=credentials_endpoint
+        )
+        try:
+            return self._credential_manager().get_credentials(endpoint)
+        except AuthUnavailable:
+            raise
+        except Exception as exc:
             raise AuthUnavailable(
-                f"earthaccess returned no S3 credentials for provider {provider!r}"
-            )
-        self._creds[provider] = _Creds(creds=fresh, minted_at=now)
-        # Invalidate any cached stores for this provider since they hold stale creds.
-        self._stores = {k: v for k, v in self._stores.items() if k[0] != provider}
-        return fresh
+                f"could not get S3 credentials for provider {provider!r} "
+                f"from {endpoint}: {exc}"
+            ) from exc
 
-    def get_store(self, *, provider: str, bucket: str) -> "S3Store":
-        """Return an obstore S3Store for ``(provider, bucket)``, building it on demand."""
-        creds = self._get_creds(provider)
-        key = (provider, bucket)
+    def get_store(
+        self,
+        *,
+        provider: str,
+        bucket: str,
+        credentials_endpoint: str | None = None,
+    ) -> "S3Store":
+        """Return an obstore S3Store for *bucket*, building it on demand."""
+        endpoint, region = self.resolve_endpoint(
+            provider=provider, bucket=bucket, credentials_endpoint=credentials_endpoint
+        )
+        # Ask once now, so a refusal is reported as an auth failure here and
+        # not as an opaque error from inside a parser. The manager caches it.
+        self.credentials(
+            provider=provider, bucket=bucket, credentials_endpoint=credentials_endpoint
+        )
+        key = (endpoint, bucket)
         store = self._stores.get(key)
-        if store is not None:
-            return store
-        store = _build_s3_store(creds, bucket)
-        self._stores[key] = store
+        if store is None:
+            store = _build_s3_store(
+                bucket=bucket,
+                endpoint=endpoint,
+                region=region,
+                manager=self._credential_manager(),
+            )
+            self._stores[key] = store
         return store
-
-
-def _build_s3_store(creds: dict[str, str], bucket: str) -> "S3Store":
-    """Construct an obstore ``S3Store`` for *bucket* using *creds*."""
-    from obstore.store import S3Store
-
-    return S3Store(
-        bucket=bucket,
-        access_key_id=creds["accessKeyId"],
-        secret_access_key=creds["secretAccessKey"],
-        session_token=creds["sessionToken"],
-        region="us-west-2",
-    )
 
 
 # ---------------------------------------------------------------------------
@@ -403,20 +489,19 @@ def _build_s3_store(creds: dict[str, str], bucket: str) -> "S3Store":
 def make_https_store(url: str, *, token: str | None = None) -> "HTTPStore":
     """Build a live obstore ``HTTPStore`` for ``scheme://host`` of *url*.
 
-    If *token* is None, performs ``earthaccess.login(strategy="netrc")`` to
-    mint one. Used by prefetch (write side) and by investigate-generated
-    scripts that want a live origin fetch.
+    If *token* is None, logs in to Earthdata from ``~/.netrc`` to get one.
+    Used by prefetch (write side).
     """
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https"):
         raise AuthUnavailable(f"make_https_store expects http(s):// URLs, got {url!r}.")
     if token is None:
-        earthaccess.login(strategy="netrc")
-        token_dict = getattr(earthaccess.__auth__, "token", None) or {}
+        auth = _edl_login()
+        token_dict = getattr(auth, "token", None) or {}
         token = token_dict.get("access_token") if isinstance(token_dict, dict) else None
         if not token:
             raise AuthUnavailable(
-                "earthaccess.login() did not produce a bearer token; check ~/.netrc"
+                "Earthdata Login did not produce a bearer token; check ~/.netrc"
             )
 
     from obstore.store import HTTPStore
@@ -428,6 +513,64 @@ def make_https_store(url: str, *, token: str | None = None) -> "HTTPStore":
             "default_headers": {"Authorization": f"Bearer {token}"},
         },
     )
+
+
+# ---------------------------------------------------------------------------
+# Archive tiers
+# ---------------------------------------------------------------------------
+
+
+def _botocore_head(bucket: str, key: str, options: dict[str, str]) -> dict[str, Any]:
+    """``HeadObject`` for an S3 object, with fsspec-style credentials."""
+    import botocore.session  # type: ignore[import-untyped]
+
+    client = botocore.session.get_session().create_client(
+        "s3",
+        region_name="us-west-2",
+        aws_access_key_id=options["key"],
+        aws_secret_access_key=options["secret"],
+        aws_session_token=options.get("token"),
+    )
+    return dict(client.head_object(Bucket=bucket, Key=key))
+
+
+def s3_archive_status(
+    url: str,
+    options: dict[str, str] | None,
+    *,
+    head: Callable[[str, str, dict[str, str]], dict[str, Any]] = _botocore_head,
+) -> str | None:
+    """The archive tier an S3 object is in, or ``None`` if it can be read now.
+
+    S3 Intelligent-Tiering has two opt-in archive tiers (``ARCHIVE_ACCESS``
+    and ``DEEP_ARCHIVE_ACCESS``). An object in one cannot be read until it
+    has been restored, which takes hours. A HEAD request shows the tier. It
+    is used here because, unlike a read, it does not count as access: it
+    does not move the object to a dearer storage tier.
+
+    HEAD does not say which of the three *instant* tiers (frequent,
+    infrequent, archive instant) an object is in; only the bucket owner's
+    inventory does.
+
+    Returns ``None`` when `url` is not an S3 URL, when there are no
+    credentials, when an archived object has already been restored, and when
+    the HEAD request itself fails: the check is best-effort, and the read
+    that follows reports real failures.
+    """
+    parsed = urlparse(url)
+    if parsed.scheme != "s3" or not options:
+        return None
+    try:
+        response = head(parsed.netloc, parsed.path.lstrip("/"), options)
+    except Exception as exc:
+        _LOGGER.debug("HEAD for %s failed (%s); reading it anyway", url, exc)
+        return None
+    status = response.get("ArchiveStatus")
+    if not status:
+        return None
+    if 'ongoing-request="false"' in str(response.get("Restore", "")):
+        return None  # restored: a temporary copy is readable
+    return str(status)
 
 
 # ---------------------------------------------------------------------------
@@ -449,8 +592,44 @@ class StoreCache:
     _s3: DAACStoreCache = field(default_factory=DAACStoreCache)
     _ro: dict[str, ReadOnlyCacheStore] = field(default_factory=dict)
 
-    def get_store(self, *, provider: str, url: str) -> "S3Store | ReadableStore":
-        """Return a store capable of reading *url* for the given CMR *provider*."""
+    def fsspec_s3_options(
+        self,
+        provider: str,
+        credentials_endpoint: str | None = None,
+        url: str | None = None,
+    ) -> dict[str, str] | None:
+        """S3 credentials for *provider* in the form fsspec (s3fs) takes.
+
+        Some parsers open the file with fsspec instead of reading through the
+        store registry (the HDF4 parser does, via kerchunk). In direct mode
+        they need the same temporary credentials the ``S3Store`` holds.
+        ``None`` outside direct mode, where such parsers read the cached file.
+        """
+        if self.access != "direct":
+            return None
+        creds = self._s3.credentials(
+            provider=provider,
+            bucket=urlparse(url or "").netloc,
+            credentials_endpoint=credentials_endpoint,
+        )
+        return {
+            "key": creds.access_key_id,
+            "secret": creds.secret_access_key,
+            "token": creds.session_token,
+        }
+
+    def get_store(
+        self,
+        *,
+        provider: str,
+        url: str,
+        credentials_endpoint: str | None = None,
+    ) -> "S3Store | ReadableStore":
+        """Return a store capable of reading *url* for the given CMR *provider*.
+
+        `credentials_endpoint` is the collection's S3 credentials endpoint,
+        used in direct mode in place of the provider's default.
+        """
         parsed = urlparse(url)
         if self.access == "direct":
             if parsed.scheme != "s3":
@@ -462,7 +641,11 @@ class StoreCache:
             bucket = parsed.netloc
             if not bucket:
                 raise AuthUnavailable(f"cannot extract S3 bucket from url {url!r}")
-            return self._s3.get_store(provider=provider, bucket=bucket)
+            return self._s3.get_store(
+                provider=provider,
+                bucket=bucket,
+                credentials_endpoint=credentials_endpoint,
+            )
 
         if parsed.scheme not in ("http", "https"):
             raise AuthUnavailable(
@@ -473,7 +656,7 @@ class StoreCache:
         if self.cache_dir is None:
             raise AuthUnavailable(
                 "--access external is cache-only. Run prefetch first and pass "
-                "--cache-dir / NASA_VZ_SURVEY_CACHE_DIR."
+                "--cache-dir / VZC_CACHE_DIR."
             )
         prefix = f"{parsed.scheme}://{parsed.netloc}"
         ro = self._ro.get(prefix)

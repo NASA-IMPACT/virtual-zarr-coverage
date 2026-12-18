@@ -5,8 +5,8 @@ hardcoded against the current working directory (``output/state.json``,
 ``output/results/``, ``docs/results/index.md``, ``config/...``). For tests
 that need an isolated workspace, use ``monkeypatch.chdir(tmp_path)``.
 
-The cache directory honors ``NASA_VZ_SURVEY_CACHE_DIR``; default is
-``~/.cache/nasa-virtual-zarr-survey``.
+The cache directory honors ``VZC_CACHE_DIR``; default is
+``~/.cache/virtual-zarr-coverage``.
 """
 
 try:

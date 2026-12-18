@@ -55,7 +55,7 @@ def register(group: click.Group) -> None:
         """Run attempt + render and emit a ``*.summary.json`` digest.
 
         With ``--access external`` (default), reads from the cache at
-        ``NASA_VZ_SURVEY_CACHE_DIR`` (default ``~/.cache/nasa-virtual-zarr-survey``).
+        ``VZC_CACHE_DIR`` (default ``~/.cache/virtual-zarr-coverage``).
         Run ``prefetch`` first to populate the cache; missing granules will
         fail fast in attempt.
 
@@ -64,6 +64,7 @@ def register(group: click.Group) -> None:
         ``docs/results/history/<slug>.summary.json``.
         """
         configure_logging(verbose)
+        from vzc.pipeline._attempt import ConsecutiveForbiddenError
         from vzc.snapshot import SnapshotError, run as _run
 
         try:
@@ -75,4 +76,6 @@ def register(group: click.Group) -> None:
             )
         except SnapshotError as e:
             raise click.ClickException(str(e)) from e
+        except ConsecutiveForbiddenError as e:
+            raise SystemExit(f"\nERROR: {e}") from e
         click.echo(f"wrote {out}")

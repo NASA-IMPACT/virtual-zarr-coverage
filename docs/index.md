@@ -69,9 +69,30 @@ short-names: 4 rows (2 resolved, 1 ambiguous, 1 unmatched)
 
 When a row matches several collections (typically several versions of a short name given without a version), all of them are kept: each version is its own CMR collection and is surveyed separately, as in the other modes. Add a `version` to the row to pin one.
 
+#### Comparing with that assessment: `compare`
+
+Once the listed collections have been sampled and attempted, `compare` lines the run up against EarthDataVirtualizabilityScore's `results/virtualizability.csv`, criterion by criterion:
+
+```bash
+uv run vzc compare --scores ../EarthDataVirtualizabilityScore/results/virtualizability.csv --out output/comparison.md
+```
+
+It reads `output/state.json` and `output/results/`, as `render` does, and gives each collection one label:
+
+| Label | Meaning |
+|---|---|
+| `AGREE` | Every criterion the scores have a reading for was measured here too and came out the same. |
+| `DISAGREE` | At least one criterion both sides measured came out differently; the notes name it. |
+| `BLIND_SPOT` | Nothing disagreed, but the scores have a reading this survey lacks: a criterion it does not measure (grid, time dimension, metadata locality, chunk size), or a check it could not run for this collection (no concat dimension found, fewer than two granules, cubability `EXCLUDED_BY_POLICY`). |
+| `NOT_COMPARABLE` | The collection is not in the survey run, or no criterion was measured by both. |
+
+The criteria compared are parsing, opening as an `xarray.Dataset`, and the cross-granule ones: chunk shape, concatenation (interior partial chunks, extents that differ off the concat axis), data type, codec chain, variable set, CF attributes and, when the scores table has a `time_dim` column, whether the granules need a new dimension to join along. Collections below L3 keep the cubability verdict `EXCLUDED_BY_POLICY` but are compared on what their granules showed. Differences this survey reports that the scores have no column for (such as the stored fill value) are listed in the notes and do not change the label.
+
+The two sides sample granules independently and may pin different VirtualiZarr versions, so a `DISAGREE` row is a lead to follow up — a bug on one side, version skew, or a difference only one sample happened to straddle — not a verdict on either.
+
 ### Granule depth: `--n-bins`
 
-`--n-bins N` samples N granules per collection, stratified evenly across positional offsets in CMR's `revision_date` ordering. Default is 5. Use 2 for fast iteration; raise it to surface flakiness or long-tail per-granule heterogeneity (which shows up as `partial_pass` verdicts).
+`--n-bins N` samples N granules per collection, stratified evenly across positional offsets in CMR's `revision_date` ordering. Default is 5. Use 2 for fast iteration; raise it to surface flakiness or long-tail per-granule heterogeneity (which shows up as `partial_pass` verdicts). [What a survey run costs](design/cost.md) sets out what each choice of scope and depth costs in granules, data and hours.
 
 ### Access mode: `--access external` vs `--access direct`
 
@@ -124,13 +145,24 @@ uv run vzc discover --top 20 --dry-run
 
 ### Caching granule bytes
 
-For `--access external`, the survey reads from a local cache at `~/.cache/nasa-virtual-zarr-survey/` and never fetches over HTTPS at attempt time. Populate the cache with `prefetch` first:
+For `--access external`, the survey reads from a local cache at `~/.cache/virtual-zarr-coverage/` and never fetches over HTTPS at attempt time. Populate the cache with `prefetch` first:
 
 ```bash
 uv run vzc prefetch --cache-max-size 50GB
 ```
 
-`prefetch` walks collections in `popularity_rank` order and downloads each sampled granule's `https_url`. Override the cache location with the `NASA_VZ_SURVEY_CACHE_DIR` environment variable. The cap is checked at collection boundaries, so the collection that crosses it finishes writing all its granules before the run stops. See the contributing guide for cache layout and inspection tips.
+`prefetch` walks collections in `popularity_rank` order and downloads each sampled granule's `https_url`. Override the cache location with the `VZC_CACHE_DIR` environment variable. The cap is checked at collection boundaries, so the collection that crosses it finishes writing all its granules before the run stops. See the contributing guide for cache layout and inspection tips.
+
+### Checking values: `--read-check`
+
+Parsing and opening a granule fetch no chunk, so a reference to the wrong bytes passes both. With `--access external` the granule is already on disk, and `attempt` can verify the references against it:
+
+```bash
+uv run vzc prefetch
+uv run vzc attempt --access external --read-check
+```
+
+Each granule that parses is read back through the virtual store and every variable is compared, undecoded, with the same variable in the cached file. Text variables and very large ones are skipped. The report gains a "Read validation" section. HDF5 and netCDF-4 only.
 
 ## Investigating a failure
 

@@ -202,11 +202,6 @@ class OverrideRegistry:
                 )
 
 
-def apply_to_parser(parser_cls: type, kwargs: Mapping[str, Any]) -> Any:
-    """Construct a parser with override kwargs (or no kwargs if empty)."""
-    return parser_cls(**dict(kwargs))
-
-
 def apply_to_dataset_call(manifest_store: Any, kwargs: Mapping[str, Any]) -> Any:
     return manifest_store.to_virtual_dataset(**dict(kwargs))
 

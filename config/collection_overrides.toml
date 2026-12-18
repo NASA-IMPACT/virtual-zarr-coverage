@@ -6,3 +6,7 @@
 # See docs/design/architecture.md#per-collection-overrides for the schema and
 # validation rules, or docs/index.md#per-collection-overrides for the user-facing
 # walk-through (repro -> override -> validate-overrides -> re-attempt).
+
+[C3233942272-POCLOUD]
+parser = { drop_variables = ["polarization_karin"] }
+notes = "SWOT_L2_LR_SSH_EXPERT_D: polarization_karin is a fixed-length character array (|S1) whose fill value the HDF parser cannot decode; every other variable parses."
